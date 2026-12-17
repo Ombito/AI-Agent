@@ -891,6 +891,7 @@ export default function App(){const data=useDemoData();return <Routes>
   <Route path="/" element={<Dashboard data={data}/>}/>
   <Route path="/settings" element={<BotSettings data={data}/>}/>
   <Route path="/marketplace" element={<Marketplace data={data}/>}/>
+  <Route path="/helpcenter" element={<Helpcenter data={data}/>}/>
   <Route path="/bots/:id" element={<BotTest data={data}/>}/>
   <Route path="/channels/whatsapp" element={<ChannelPage kind="whatsapp" data={data}/>}/>
   <Route path="/channels/telegram" element={<ChannelPage kind="telegram" data={data}/>}/>
