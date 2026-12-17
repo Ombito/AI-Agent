@@ -349,7 +349,9 @@ import {
   Activity, ArrowDownRight, ArrowLeft, ArrowUpRight, BookOpen, Bot, Check, CheckCircle2,
   ChevronDown, CircleHelp, CreditCard, ExternalLink, FileText, LayoutDashboard, LifeBuoy,
   MessageCircle, MessageSquare, MoreHorizontal, Plus, Search, Send, Settings, ShieldCheck,
-  Sparkles, Trash2, UploadCloud, Users, Wallet, X, Zap
+  Sparkles, Trash2, UploadCloud, Users, Wallet, X, Zap, Headphones, MessageCircleQuestion, 
+  BookOpenCheck, Rocket, ShieldQuestion, Mail, MessagesSquare, CalendarDays, ShoppingBag, 
+  Megaphone, ChartNoAxesCombined, FileSearch, UserRound, Workflow, WandSparkles,
 } from "lucide-react";
 
 type BotItem = { id:string; name:string; description:string; instructions:string; language:string; status:string; welcome?:string };
@@ -359,6 +361,42 @@ type Conversation = { id:string; name:string; channel:string; date:string; statu
 type MarketplaceBot = { id:string; name:string; category:string; description:string; instructions:string; welcome:string; };
 const STORE = "agentflow_demo_v2";
 const initialBots:BotItem[] = [{id:"demo-assistant",name:"Customer Support Assistant",description:"Answers customer questions and helps visitors find what they need.",instructions:"Be helpful, accurate and concise. If you do not know an answer, say so.",language:"English",status:"Draft",welcome:"Hello! How can I help you today?"}];
+const marketplaceIcons = [
+  Headphones,
+  MessageCircleQuestion,
+  ShieldQuestion,
+  MessagesSquare,
+  CalendarDays,
+  UserRound,
+  ShoppingBag,
+  Megaphone,
+  ChartNoAxesCombined,
+  FileSearch,
+  Workflow,
+  WandSparkles,
+  Bot,
+  BookOpenCheck,
+  Rocket,
+];
+
+const marketplaceTones = [
+  "violet",
+  "blue",
+  "cyan",
+  "green",
+  "orange",
+  "pink",
+  "indigo",
+  "teal",
+  "rose",
+  "amber",
+  "purple",
+  "sky",
+  "emerald",
+  "fuchsia",
+  "slate",
+];
+
 const marketplaceBots: MarketplaceBot[] = [
   // CUSTOMER SUPPORT
   {
@@ -633,10 +671,28 @@ function useDemoData(){
   useEffect(()=>saveStore({bots,knowledge,conversations,connections,plan}),[bots,knowledge,conversations,connections,plan]);
   return {bots,setBots,knowledge,setKnowledge,conversations,setConversations,connections,setConnections,plan,setPlan};
 }
+
 function Shell({children}:{children:React.ReactNode}){
   const [mobileOpen,setMobileOpen]=useState(false);
   const links=[{to:"/",label:"Overview",icon:LayoutDashboard},{to:"/marketplace",label:"Bot Marketplace",icon:Bot},{to:"/conversations",label:"Conversations",icon:MessageSquare},{to:"/knowledge",label:"Knowledge base",icon:BookOpen},{to:"/analytics",label:"Analytics",icon:Activity}];
-  return <div className="shell"><aside className={`sidebar ${mobileOpen?"mobile-open":""}`}><div className="logo"><span className="brand"><Sparkles size={17}/></span>AgentFlow</div><small>WORKSPACE</small>{links.map(item=><NavLink key={item.to} end={item.to==="/"} to={item.to} onClick={()=>setMobileOpen(false)}><item.icon/>{item.label}</NavLink>)}<small className="side-label">CHANNELS</small><NavLink to="/channels/whatsapp" onClick={()=>setMobileOpen(false)}><MessageCircle/>WhatsApp</NavLink><NavLink to="/channels/telegram" onClick={()=>setMobileOpen(false)}><Send/>Telegram</NavLink><small className="side-label">MANAGE</small><NavLink to="/settings" onClick={()=>setMobileOpen(false)}><Settings/>Bot settings</NavLink><NavLink to="/billing" onClick={()=>setMobileOpen(false)}><CreditCard/>Subscription</NavLink><div className="sidebar-bottom"><div className="help-card"><LifeBuoy size={16}/><span><b>Need a hand?</b><small>Help centre coming soon</small></span></div><div className="profile"><span className="avatar">A</span><span><b>Demo workspace</b><small>Free preview</small></span><MoreHorizontal size={17}/></div></div></aside><main><header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(!mobileOpen)}>☰</button><span className="crumb">Workspace <span>/</span> Dashboard</span><div className="top-actions"><span className="demo-pill"><span/> Demo mode</span><button className="icon-button" title="Help"><CircleHelp size={18}/></button><span className="avatar">A</span></div></header>{children}</main></div>;
+  return <div className="shell"><aside className={`sidebar ${mobileOpen?"mobile-open":""}`}><div className="logo"><span className="brand"><Sparkles size={17}/></span>AgentFlow</div><small>WORKSPACE</small>{links.map(item=><NavLink key={item.to} end={item.to==="/"} to={item.to} onClick={()=>setMobileOpen(false)}><item.icon/>{item.label}</NavLink>)}<small className="side-label">CHANNELS</small><NavLink to="/channels/whatsapp" onClick={()=>setMobileOpen(false)}><MessageCircle/>WhatsApp</NavLink><NavLink to="/channels/telegram" onClick={()=>setMobileOpen(false)}><Send/>Telegram</NavLink><small className="side-label">MANAGE</small><NavLink to="/settings" onClick={()=>setMobileOpen(false)}><Settings/>Bot settings</NavLink><NavLink to="/billing" onClick={()=>setMobileOpen(false)}><CreditCard/>Subscription</NavLink><div className="sidebar-bottom"><Link
+    to="/help-center"
+    className="help-card"
+    onClick={() => setMobileOpen(false)}
+    >
+    <span className="help-card-icon">
+      <Headphones size={19} />
+    </span>
+
+    <span className="help-card-copy">
+      <b>Help Center</b>
+      <small>Guides, FAQs & support</small>
+    </span>
+
+    <span className="help-card-arrow">
+      <ArrowUpRight size={15} />
+    </span>
+  </Link><div className="profile"><span className="avatar">A</span><span><b>Demo workspace</b><small>Free preview</small></span><MoreHorizontal size={17}/></div></div></aside><main><header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(!mobileOpen)}>☰</button><span className="crumb">Workspace <span>/</span> Dashboard</span><div className="top-actions"><span className="demo-pill"><span/> Demo mode</span><button className="icon-button" title="Help"><CircleHelp size={18}/></button><span className="avatar">A</span></div></header>{children}</main></div>;
 }
 function PageHead({eyebrow,title,description,action}:{eyebrow:string;title:string;description:string;action?:React.ReactNode}){return <div className="page-head"><div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p className="muted">{description}</p></div>{action}</div>;}
 function Dashboard({data}:{data:ReturnType<typeof useDemoData>}){
@@ -687,6 +743,164 @@ function Billing({data}:{data:ReturnType<typeof useDemoData>}){
  return <Shell><section className="page"><PageHead eyebrow="BILLING" title="Plans & subscription" description="Choose the plan that fits your chatbot needs." action={<span className="count-pill"><CreditCard size={14}/> Demo billing</span>}/><div className="billing-current panel"><div className="current-plan-icon"><Wallet/></div><div className="current-plan-copy"><small>CURRENT PLAN</small><h2>{data.plan} <span className="status draft">Preview</span></h2><p>Your plan selection is stored locally. No payment method is required.</p></div><div className="usage-block"><div><span>Monthly message usage</span><b>420 / 2,000</b></div><div className="usage-track"><i/></div><small>Illustrative usage only</small></div></div><div className="section-row"><div><h2>Choose your plan</h2><p className="muted">Pricing is a starting point for the product preview.</p></div><span className="count-pill">Monthly billing</span></div><div className="plans-grid">{plans.map(p=><article className={`plan-card ${data.plan===p.name?"selected-plan":""}`} key={p.name}>{p.name==="Pro"&&<span className="popular-label">POPULAR</span>}<h3>{p.name}</h3><p>{p.desc}</p><div className="plan-price">{p.price}<small>/ month</small></div><ul>{p.features.map(f=><li key={f}><Check size={14}/>{f}</li>)}</ul><button className={data.plan===p.name?"secondary full":"primary full"} onClick={()=>data.setPlan(p.name)}>{data.plan===p.name?"Current selection":"Select plan"}</button></article>)}</div><div className="billing-footnote"><ShieldCheck size={16}/><p><b>Payments are not enabled yet.</b> Selecting a plan only updates this local demo. A live subscription checkout, invoices and payment provider will be connected during backend development.</p></div></section></Shell>;
 }
 function BotTest({data}:{data:ReturnType<typeof useDemoData>}){const {id=""}=useParams();const bot=data.bots.find(b=>b.id===id);const [messages,setMessages]=useState<ChatMessage[]>([]);const [input,setInput]=useState("");function send(e:FormEvent){e.preventDefault();if(!input.trim())return;const q=input.trim();setMessages(m=>[...m,{role:"user",content:q},{role:"assistant",content:"This is a frontend preview. Your AI response engine will work after connecting the backend."}]);setInput("");}return <Shell><section className="page"><Link className="back" to="/"><ArrowLeft size={15}/> Back to overview</Link><PageHead eyebrow="CHATBOT PREVIEW" title={bot?.name||"Chatbot not found"} description="Try a sample conversation with your assistant."/><div className="test-chat panel"><div className="chat-head"><div className="bot-icon"><Bot/></div><div><b>{bot?.name||"Assistant"}</b><small>Private preview · Demo mode</small></div></div><div className="messages">{!messages.length&&<div className="welcome"><Sparkles/><b>{bot?.welcome||"Hello! How can I help you today?"}</b><p className="muted">Send a message to preview the chat interface.</p></div>}{messages.map((m,i)=><div key={i} className={`bubble ${m.role}`}>{m.content}</div>)}</div><form className="composer" onSubmit={send}><input value={input} onChange={e=>setInput(e.target.value)} placeholder="Write a message..."/><button className="primary" disabled={!input.trim()}><Send size={16}/></button></form></div></section></Shell>;}
+
+
+function HelpCenter() {
+  const faqs = [
+    {
+      question: "How do I create my first AI chatbot?",
+      answer:
+        "Go to Overview and select Create chatbot. Give your assistant a name, add its instructions, and save your changes in Bot settings.",
+    },
+    {
+      question: "How do I teach my chatbot about my business?",
+      answer:
+        "Open Knowledge base and add information such as company details, FAQs, services, pricing, and policies. Your assistant can use this information when responding.",
+    },
+    {
+      question: "How do I connect WhatsApp or Telegram?",
+      answer:
+        "Open the Channels section and select WhatsApp or Telegram. Follow the setup requirements shown on the page. Live messaging will require the backend integration.",
+    },
+    {
+      question: "Can I use bots from the Marketplace?",
+      answer:
+        "Yes. Browse the Marketplace, choose a template, and add it to your workspace. You can then customize its name, instructions, and welcome message.",
+    },
+    {
+      question: "Are my changes saved?",
+      answer:
+        "In the current frontend preview, your workspace data is saved in your browser's local storage. It is not yet synchronized to a backend or across devices.",
+    },
+    {
+      question: "How do I publish my chatbot?",
+      answer:
+        "You can prepare your chatbot in Bot settings. Publishing and live deployment will become available after the backend and integrations are implemented.",
+    },
+  ];
+
+  return (
+    <Shell>
+      <section className="page help-center-page">
+        <div className="help-hero">
+          <div className="help-hero-content">
+            <span className="help-eyebrow">
+              <Sparkles size={14} /> AGENTFLOW SUPPORT
+            </span>
+
+            <h1>How can we help you?</h1>
+
+            <p>
+              Find answers, explore helpful guides, and learn how to get
+              the most out of your AI workspace.
+            </p>
+          </div>
+
+          <div className="help-hero-art">
+            <div className="help-orbit help-orbit-one" />
+            <div className="help-orbit help-orbit-two" />
+            <div className="help-hero-icon">
+              <Headphones size={52} />
+            </div>
+            <span className="help-float help-float-one">
+              <MessageCircleQuestion size={17} />
+            </span>
+            <span className="help-float help-float-two">
+              <BookOpenCheck size={17} />
+            </span>
+          </div>
+        </div>
+
+        <div className="help-quick-grid">
+          <Link to="/settings" className="help-quick-card">
+            <span className="help-quick-icon purple">
+              <Bot size={22} />
+            </span>
+            <span>
+              <b>Bot setup</b>
+              <small>Configure your AI assistant</small>
+            </span>
+            <ArrowUpRight size={17} />
+          </Link>
+
+          <Link to="/knowledge" className="help-quick-card">
+            <span className="help-quick-icon blue">
+              <BookOpenCheck size={22} />
+            </span>
+            <span>
+              <b>Knowledge base</b>
+              <small>Manage your bot's information</small>
+            </span>
+            <ArrowUpRight size={17} />
+          </Link>
+
+          <Link to="/marketplace" className="help-quick-card">
+            <span className="help-quick-icon orange">
+              <Rocket size={22} />
+            </span>
+            <span>
+              <b>Bot marketplace</b>
+              <small>Discover ready-made assistants</small>
+            </span>
+            <ArrowUpRight size={17} />
+          </Link>
+        </div>
+
+        <div className="help-section-heading">
+          <div>
+            <p className="eyebrow">HELP & RESOURCES</p>
+            <h2>Frequently asked questions</h2>
+            <p className="muted">
+              Quick answers to common questions about AgentFlow.
+            </p>
+          </div>
+          <span className="help-faq-count">
+            <ShieldQuestion size={17} />
+            {faqs.length} articles
+          </span>
+        </div>
+
+        <div className="help-faq-list">
+          {faqs.map((faq, index) => (
+            <details className="help-faq" key={faq.question}>
+              <summary>
+                <span className="faq-number">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <b>{faq.question}</b>
+                <ChevronDown size={18} />
+              </summary>
+              <div className="faq-answer">
+                {faq.answer}
+              </div>
+            </details>
+          ))}
+        </div>
+
+        <div className="help-contact-panel">
+          <div className="help-contact-icon">
+            <Mail size={25} />
+          </div>
+
+          <div>
+            <h2>Still need a hand?</h2>
+            <p>
+              Our support team will be happy to help you get started.
+            </p>
+          </div>
+
+          <a
+            href="mailto:support@agentflow.com?subject=AgentFlow%20Support"
+            className="help-contact-button"
+          >
+            Contact support <ArrowUpRight size={16} />
+          </a>
+        </div>
+      </section>
+    </Shell>
+  );
+}
+
 
 function Marketplace({data}:{data:ReturnType<typeof useDemoData>}) {
   const navigate = useNavigate();
@@ -891,7 +1105,7 @@ export default function App(){const data=useDemoData();return <Routes>
   <Route path="/" element={<Dashboard data={data}/>}/>
   <Route path="/settings" element={<BotSettings data={data}/>}/>
   <Route path="/marketplace" element={<Marketplace data={data}/>}/>
-  <Route path="/helpcenter" element={<Helpcenter data={data}/>}/>
+  <Route path="/help-center" element={<HelpCenter />} />
   <Route path="/bots/:id" element={<BotTest data={data}/>}/>
   <Route path="/channels/whatsapp" element={<ChannelPage kind="whatsapp" data={data}/>}/>
   <Route path="/channels/telegram" element={<ChannelPage kind="telegram" data={data}/>}/>
