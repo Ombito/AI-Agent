@@ -1,404 +1,98 @@
-// import { FormEvent, useEffect, useState } from "react";
-// import { Link, Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
-// import { Bot, LayoutDashboard, MessageSquare, Plus, LogOut, Sparkles, Send, ArrowLeft } from "lucide-react";
-// import { request, token } from "./api";
-
-// type BotItem = { id:string; name:string; description:string; instructions:string; language:string; status:string };
-// type ChatResult = { conversation_id:string; reply:string; mode:string };
-// type Msg = { role:string; content:string };
-
-// function Auth({ register=false }: {register?:boolean}) {
-//   const [email,setEmail]=useState(""); const [password,setPassword]=useState("");
-//   const [workspace,setWorkspace]=useState("My workspace"); const [kind,setKind]=useState("business");
-//   const [error,setError]=useState(""); const nav=useNavigate();
-//   async function submit(e:FormEvent){e.preventDefault();setError("");try{
-//     const data=await request<{access_token:string}>(`/auth/${register?"register":"login"}`,{method:"POST",body:JSON.stringify(register?{email,password,workspace_name:workspace,workspace_type:kind}:{email,password})});
-//     token.set(data.access_token);nav("/");
-//   }catch(err){setError(err instanceof Error?err.message:"Request failed");}}
-//   return <div className="auth-wrap"><form className="auth-card" onSubmit={submit}><div className="brand"><Sparkles/></div><h1>{register?"Create your account":"Welcome back"}</h1><p className="muted">Your AI chatbot workspace.</p>
-//     <label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
-//     <label>Password<input type="password" minLength={10} required value={password} onChange={e=>setPassword(e.target.value)}/></label>
-//     {register&&<><label>Workspace name<input required value={workspace} onChange={e=>setWorkspace(e.target.value)}/></label><label>Workspace type<select value={kind} onChange={e=>setKind(e.target.value)}><option value="business">Business</option><option value="personal">Personal</option></select></label></>}
-//     {error&&<p className="error">{error}</p>}<button className="primary full">{register?"Create account":"Sign in"}</button>
-//     <p className="muted center">{register?"Already registered?":"New here?"} <Link to={register?"/login":"/register"}>{register?"Sign in":"Create account"}</Link></p>
-//   </form></div>;
-// }
-// function Shell({children}:{children:React.ReactNode}) {
-//   const nav=useNavigate();return <div className="shell"><aside className="sidebar"><div className="logo"><span className="brand"><Sparkles size={17}/></span>AgentFlow</div>
-//     <small>WORKSPACE</small><Link to="/"><LayoutDashboard/>Overview</Link><Link to="/"><Bot/>My chatbot</Link><Link to="/"><MessageSquare/>Conversations</Link>
-//     <div className="bottom"><button onClick={()=>{token.set(null);nav("/login");}}><LogOut/>Sign out</button></div></aside>
-//     <main><header className="topbar">AI chatbot workspace <span className="avatar">A</span></header>{children}</main></div>;
-// }
-// function Dashboard(){
-//   const [bots,setBots]=useState<BotItem[]>([]);const [name,setName]=useState("My AI Assistant");const [error,setError]=useState("");const [busy,setBusy]=useState(false);const nav=useNavigate();
-//   async function load(){try{setBots(await request<BotItem[]>("/bots"));}catch(e){setError(e instanceof Error?e.message:"Could not load bots");}}
-//   useEffect(()=>{void load();},[]);
-//   async function create(e:FormEvent){e.preventDefault();setBusy(true);try{const b=await request<BotItem>("/bots",{method:"POST",body:JSON.stringify({name,description:"Your AI chatbot",instructions:"Be helpful, accurate and concise.",language:"English"})});nav(`/bots/${b.id}`);}catch(e){setError(e instanceof Error?e.message:"Create failed");}finally{setBusy(false);}}
-//   return <Shell><section className="page"><p className="eyebrow">OVERVIEW</p><h1>Your chatbot workspace</h1><p className="muted">Create and manage your AI assistant.</p>
-//     <div className="stats"><div><span>Chatbots</span><b>{bots.length}</b><small>In this workspace</small></div><div><span>Channels connected</span><b>0</b><small>WhatsApp and Telegram setup next</small></div><div><span>AI conversations</span><b>—</b><small>Analytics coming next</small></div></div>
-//     <div className="section-title"><div><h2>Your chatbots</h2><p className="muted">Configure the assistant that talks to your users.</p></div></div>
-//     <form className="create" onSubmit={create}><input value={name} onChange={e=>setName(e.target.value)} aria-label="Chatbot name"/><button className="primary" disabled={busy}><Plus size={16}/>{busy?"Creating":"Create chatbot"}</button></form>
-//     {error&&<p className="error">{error}</p>}<div className="cards">{bots.map(b=><Link className="bot-card" to={`/bots/${b.id}`} key={b.id}><div className="bot-icon"><Bot/></div><b>{b.name}</b><p className="muted">{b.description||"No description yet."}</p><span>Configure chatbot →</span></Link>)}
-//     {!bots.length&&<div className="empty"><Bot/><b>No chatbots yet</b><p className="muted">Create your first assistant above.</p></div>}</div>
-//   </section></Shell>;
-// }
-// function BotPage(){
-//   const {id=""}=useParams();const [bot,setBot]=useState<BotItem|null>(null);const [msgs,setMsgs]=useState<Msg[]>([]);const [input,setInput]=useState("");const [conv,setConv]=useState<string|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
-//   useEffect(()=>{request<BotItem>(`/bots/${id}`).then(setBot).catch(e=>setError(e.message));},[id]);
-//   async function send(e:FormEvent){e.preventDefault();if(!input.trim()||busy)return;const text=input.trim();setInput("");setMsgs(m=>[...m,{role:"user",content:text}]);setBusy(true);try{const r=await request<ChatResult>(`/bots/${id}/chat`,{method:"POST",body:JSON.stringify({message:text,conversation_id:conv})});setConv(r.conversation_id);setMsgs(m=>[...m,{role:"assistant",content:r.reply}]);}catch(e){setError(e instanceof Error?e.message:"Message failed");}finally{setBusy(false);}}
-//   return <Shell><section className="page"><Link className="back" to="/"><ArrowLeft size={15}/> Back</Link><p className="eyebrow">CHATBOT</p><h1>{bot?.name||"Loading chatbot..."}</h1><p className="muted">Test your assistant before connecting a channel.</p>
-//     {bot&&<div className="bot-layout"><div className="panel"><h2>Configuration</h2><p className="muted">Your current bot settings.</p><hr/><p>Status <b>{bot.status}</b></p><p>Language <b>{bot.language}</b></p><p>Description <b>{bot.description||"—"}</b></p><div className="notice">Messaging channel onboarding and knowledge uploads are the next integration milestones.</div></div>
-//     <div className="panel chat"><div className="chat-head"><div className="bot-icon"><Bot/></div><div><b>Test your chatbot</b><small>Private web preview</small></div></div><div className="messages">{!msgs.length&&<div className="welcome"><Sparkles/><b>Try a conversation</b><p className="muted">Ask a question to test your assistant.</p></div>}{msgs.map((m,i)=><div key={i} className={`bubble ${m.role}`}>{m.content}</div>)}{busy&&<div className="bubble assistant">Thinking…</div>}</div><form className="composer" onSubmit={send}><input value={input} onChange={e=>setInput(e.target.value)} placeholder="Write a message..."/><button className="primary" disabled={busy||!input.trim()} aria-label="Send"><Send size={16}/></button></form>{error&&<p className="error">{error}</p>}</div></div>}
-//   </section></Shell>;
-// }
-// export default function App(){const logged=!!token.get();return <Routes><Route path="/login" element={logged?<Navigate to="/"/>:<Auth/>}/><Route path="/register" element={logged?<Navigate to="/"/>:<Auth register/>}/><Route path="/" element={logged?<Dashboard/>:<Navigate to="/login"/>}/><Route path="/bots/:id" element={logged?<BotPage/>:<Navigate to="/login"/>}/><Route path="*" element={<Navigate to="/"/>}/></Routes>;}
-
-
-
-
-
-
-
-
-// import { useEffect, useState, FormEvent } from "react";
-// import { Link, Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
-// import {
-//   Bot, LayoutDashboard, MessageSquare, Plus,
-//   LogOut, Sparkles, Send, ArrowLeft
-// } from "lucide-react";
-
-// type BotItem = {
-//   id: string;
-//   name: string;
-//   description: string;
-//   instructions: string;
-//   language: string;
-//   status: string;
-// };
-
-// type Msg = { role: string; content: string };
-
-// const STORAGE_KEY = "agentflow_demo_bots";
-
-// function getBots(): BotItem[] {
-//   return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-// }
-
-// function saveBots(bots: BotItem[]) {
-//   localStorage.setItem(STORAGE_KEY, JSON.stringify(bots));
-// }
-
-// function Shell({ children }: { children: React.ReactNode }) {
-//   const navigate = useNavigate();
-
-//   return (
-//     <div className="shell">
-//       <aside className="sidebar">
-//         <div className="logo">
-//           <span className="brand"><Sparkles size={17} /></span>
-//           AgentFlow
-//         </div>
-
-//         <small>WORKSPACE</small>
-
-//         <Link to="/"><LayoutDashboard />Overview</Link>
-//         <Link to="/"><Bot />My chatbot</Link>
-//         <Link to="/"><MessageSquare />Conversations</Link>
-
-//         <div className="bottom">
-//           <button onClick={() => navigate("/")}>
-//             <LogOut />Demo mode
-//           </button>
-//         </div>
-//       </aside>
-
-//       <main>
-//         <header className="topbar">
-//           Frontend Preview
-//           <span className="avatar">A</span>
-//         </header>
-//         {children}
-//       </main>
-//     </div>
-//   );
-// }
-
-// function Dashboard() {
-//   const [bots, setBots] = useState<BotItem[]>(getBots);
-//   const [name, setName] = useState("My AI Assistant");
-//   const navigate = useNavigate();
-
-//   function create(e: FormEvent) {
-//     e.preventDefault();
-
-//     const bot: BotItem = {
-//       id: crypto.randomUUID(),
-//       name,
-//       description: "Your AI chatbot",
-//       instructions: "Be helpful, accurate and concise.",
-//       language: "English",
-//       status: "draft"
-//     };
-
-//     const updated = [...bots, bot];
-//     saveBots(updated);
-//     setBots(updated);
-//     navigate(`/bots/${bot.id}`);
-//   }
-
-//   return (
-//     <Shell>
-//       <section className="page">
-//         <p className="eyebrow">OVERVIEW</p>
-//         <h1>Your chatbot workspace</h1>
-//         <p className="muted">Create and manage your AI assistants.</p>
-
-//         <div className="stats">
-//           <div>
-//             <span>Chatbots</span>
-//             <b>{bots.length}</b>
-//             <small>In this workspace</small>
-//           </div>
-//           <div>
-//             <span>Channels connected</span>
-//             <b>0</b>
-//             <small>WhatsApp and Telegram</small>
-//           </div>
-//           <div>
-//             <span>AI conversations</span>
-//             <b>—</b>
-//             <small>Analytics coming soon</small>
-//           </div>
-//         </div>
-
-//         <div className="section-title">
-//           <h2>Your chatbots</h2>
-//           <p className="muted">Create your first AI assistant.</p>
-//         </div>
-
-//         <form className="create" onSubmit={create}>
-//           <input
-//             value={name}
-//             onChange={e => setName(e.target.value)}
-//             placeholder="Chatbot name"
-//             required
-//           />
-//           <button className="primary">
-//             <Plus size={16} /> Create chatbot
-//           </button>
-//         </form>
-
-//         <div className="cards">
-//           {bots.map(bot => (
-//             <Link className="bot-card" to={`/bots/${bot.id}`} key={bot.id}>
-//               <div className="bot-icon"><Bot /></div>
-//               <b>{bot.name}</b>
-//               <p className="muted">{bot.description}</p>
-//               <span>Configure chatbot →</span>
-//             </Link>
-//           ))}
-
-//           {!bots.length && (
-//             <div className="empty">
-//               <Bot />
-//               <b>No chatbots yet</b>
-//               <p className="muted">Create your first assistant above.</p>
-//             </div>
-//           )}
-//         </div>
-//       </section>
-//     </Shell>
-//   );
-// }
-
-// function BotPage() {
-//   const { id = "" } = useParams();
-//   const [bot, setBot] = useState<BotItem | null>(null);
-//   const [messages, setMessages] = useState<Msg[]>([]);
-//   const [input, setInput] = useState("");
-
-//   useEffect(() => {
-//     setBot(getBots().find(item => item.id === id) || null);
-//   }, [id]);
-
-//   function send(e: FormEvent) {
-//     e.preventDefault();
-
-//     if (!input.trim()) return;
-
-//     const text = input.trim();
-
-//     setMessages(current => [
-//       ...current,
-//       { role: "user", content: text },
-//       {
-//         role: "assistant",
-//         content: "This is a frontend preview. Your AI response engine will work after connecting the backend."
-//       }
-//     ]);
-
-//     setInput("");
-//   }
-
-//   if (!bot) {
-//     return (
-//       <Shell>
-//         <section className="page">
-//           <h1>Chatbot not found</h1>
-//           <Link to="/">Return to dashboard</Link>
-//         </section>
-//       </Shell>
-//     );
-//   }
-
-//   return (
-//     <Shell>
-//       <section className="page">
-//         <Link className="back" to="/">
-//           <ArrowLeft size={15} /> Back
-//         </Link>
-
-//         <p className="eyebrow">CHATBOT</p>
-//         <h1>{bot.name}</h1>
-//         <p className="muted">Configure and preview your assistant.</p>
-
-//         <div className="bot-layout">
-//           <div className="panel">
-//             <h2>Configuration</h2>
-//             <hr />
-//             <p>Status <b>{bot.status}</b></p>
-//             <p>Language <b>{bot.language}</b></p>
-//             <p>Description <b>{bot.description}</b></p>
-//             <div className="notice">
-//               WhatsApp and Telegram connections will be configured here.
-//             </div>
-//           </div>
-
-//           <div className="panel chat">
-//             <div className="chat-head">
-//               <div className="bot-icon"><Bot /></div>
-//               <div>
-//                 <b>Test your chatbot</b>
-//                 <small>Frontend preview mode</small>
-//               </div>
-//             </div>
-
-//             <div className="messages">
-//               {!messages.length && (
-//                 <div className="welcome">
-//                   <Sparkles />
-//                   <b>Try a conversation</b>
-//                   <p className="muted">Send a test message.</p>
-//                 </div>
-//               )}
-
-//               {messages.map((message, index) => (
-//                 <div key={index} className={`bubble ${message.role}`}>
-//                   {message.content}
-//                 </div>
-//               ))}
-//             </div>
-
-//             <form className="composer" onSubmit={send}>
-//               <input
-//                 value={input}
-//                 onChange={e => setInput(e.target.value)}
-//                 placeholder="Write a message..."
-//               />
-//               <button className="primary" aria-label="Send">
-//                 <Send size={16} />
-//               </button>
-//             </form>
-//           </div>
-//         </div>
-//       </section>
-//     </Shell>
-//   );
-// }
-
-// export default function App() {
-//   return (
-//     <Routes>
-//       <Route path="/" element={<Dashboard />} />
-//       <Route path="/bots/:id" element={<BotPage />} />
-//       <Route path="/login" element={<Navigate to="/" replace />} />
-//       <Route path="/register" element={<Navigate to="/" replace />} />
-//       <Route path="*" element={<Navigate to="/" replace />} />
-//     </Routes>
-//   );
-// }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
-  Activity, ArrowDownRight, ArrowLeft, ArrowUpRight, BookOpen, Bot, Check, CheckCircle2,
-  ChevronDown, CircleHelp, CreditCard, ExternalLink, FileText, LayoutDashboard, LifeBuoy,
-  MessageCircle, MessageSquare, MoreHorizontal, Plus, Search, Send, Settings, ShieldCheck,
-  Sparkles, Trash2, UploadCloud, Users, Wallet, X, Zap, Headphones, MessageCircleQuestion, 
-  BookOpenCheck, Rocket, ShieldQuestion, Mail, MessagesSquare, CalendarDays, ShoppingBag, 
-  Megaphone, ChartNoAxesCombined, FileSearch, UserRound, Workflow, WandSparkles,
+  Activity,
+  ArrowLeft,
+  ArrowUpRight,
+  BookOpen,
+  BookOpenCheck,
+  Bot,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  CircleHelp,
+  CreditCard,
+  ExternalLink,
+  FileText,
+  Headphones,
+  LayoutDashboard,
+  Mail,
+  MessageCircle,
+  MessageCircleQuestion,
+  MessageSquare,
+  MessagesSquare,
+  MoreHorizontal,
+  Plus,
+  Rocket,
+  Search,
+  Send,
+  Settings,
+  ShieldCheck,
+  ShieldQuestion,
+  Sparkles,
+  Trash2,
+  Users,
+  Wallet,
+  Zap,
+  CalendarDays,
+  Target,
+  UserRound,
+  BriefcaseBusiness,
+  PenTool,
+  Megaphone,
+  ShoppingBag,
+  Truck,
+  PackageCheck,
+  RefreshCcw,
+  ShoppingCart,
+  Receipt,
+  Calculator,
+  Workflow,
+  Gamepad2
 } from "lucide-react";
+import "./styles.css";
 
 type BotItem = { id:string; name:string; description:string; instructions:string; language:string; status:string; welcome?:string };
 type KnowledgeItem = { id:string; title:string; content:string; updated:string };
 type ChatMessage = { role:"user"|"assistant"; content:string };
 type Conversation = { id:string; name:string; channel:string; date:string; status:string; preview:string; messages:ChatMessage[] };
 type MarketplaceBot = { id:string; name:string; category:string; description:string; instructions:string; welcome:string; };
-const STORE = "agentflow_demo_v2";
+const STORE = "RobotBox_demo_v2";
 const initialBots:BotItem[] = [{id:"demo-assistant",name:"Customer Support Assistant",description:"Answers customer questions and helps visitors find what they need.",instructions:"Be helpful, accurate and concise. If you do not know an answer, say so.",language:"English",status:"Draft",welcome:"Hello! How can I help you today?"}];
-const marketplaceIcons = [
-  Headphones,
-  MessageCircleQuestion,
-  ShieldQuestion,
-  MessagesSquare,
-  CalendarDays,
-  UserRound,
-  ShoppingBag,
-  Megaphone,
-  ChartNoAxesCombined,
-  FileSearch,
-  Workflow,
-  WandSparkles,
-  Bot,
-  BookOpenCheck,
-  Rocket,
-];
-
-const marketplaceTones = [
-  "violet",
-  "blue",
-  "cyan",
-  "green",
-  "orange",
-  "pink",
-  "indigo",
-  "teal",
-  "rose",
-  "amber",
-  "purple",
-  "sky",
-  "emerald",
-  "fuchsia",
-  "slate",
+const marketplaceBotStyles = [
+  { icon: Headphones, color: "violet" },
+  { icon: MessageCircleQuestion, color: "blue" },
+  { icon: ShieldQuestion, color: "cyan" },
+  { icon: MessagesSquare, color: "rose" },
+  { icon: CalendarDays, color: "orange" },
+  { icon: Target, color: "indigo" },
+  { icon: UserRound, color: "green" },
+  { icon: BriefcaseBusiness, color: "amber" },
+  { icon: ShieldCheck, color: "teal" },
+  { icon: Mail, color: "pink" },
+  { icon: PenTool, color: "purple" },
+  { icon: Megaphone, color: "orange" },
+  { icon: Mail, color: "blue" },
+  { icon: Search, color: "cyan" },
+  { icon: Sparkles, color: "fuchsia" },
+  { icon: ShoppingBag, color: "rose" },
+  { icon: Truck, color: "blue" },
+  { icon: PackageCheck, color: "green" },
+  { icon: RefreshCcw, color: "orange" },
+  { icon: ShoppingCart, color: "violet" },
+  { icon: BriefcaseBusiness, color: "indigo" },
+  { icon: CalendarDays, color: "cyan" },
+  { icon: Users, color: "pink" },
+  { icon: UserRound, color: "teal" },
+  { icon: FileText, color: "purple" },
+  { icon: Receipt, color: "orange" },
+  { icon: Wallet, color: "green" },
+  { icon: Calculator, color: "blue" },
+  { icon: Activity, color: "violet" },
+  { icon: Workflow, color: "rose" }
 ];
 
 const marketplaceBots: MarketplaceBot[] = [
-  // CUSTOMER SUPPORT
   {
     id: "customer-support",
     name: "Customer Support Agent",
@@ -440,7 +134,6 @@ const marketplaceBots: MarketplaceBot[] = [
     welcome: "Welcome! What service would you like to book?"
   },
 
-  // SALES & LEAD GENERATION
   {
     id: "sales-agent",
     name: "AI Sales Representative",
@@ -482,7 +175,6 @@ const marketplaceBots: MarketplaceBot[] = [
     welcome: "Hello! Would you like help following up with a potential customer?"
   },
 
-  // MARKETING & CONTENT
   {
     id: "content-writer",
     name: "AI Content Writer",
@@ -524,7 +216,6 @@ const marketplaceBots: MarketplaceBot[] = [
     welcome: "What product or service are we advertising?"
   },
 
-  // E-COMMERCE & RETAIL
   {
     id: "shopping-assistant",
     name: "Shopping Assistant",
@@ -566,7 +257,6 @@ const marketplaceBots: MarketplaceBot[] = [
     welcome: "Can I help you with anything before completing your purchase?"
   },
 
-  // PRODUCTIVITY & BUSINESS
   {
     id: "personal-assistant",
     name: "Personal AI Assistant",
@@ -608,7 +298,6 @@ const marketplaceBots: MarketplaceBot[] = [
     welcome: "What document would you like help preparing?"
   },
 
-  // FINANCE & OPERATIONS
   {
     id: "invoice-assistant",
     name: "Invoice Assistant",
@@ -666,7 +355,7 @@ function useDemoData(){
   const [bots,setBots]=useState<BotItem[]>(()=>readStore().bots||initialBots);
   const [knowledge,setKnowledge]=useState<KnowledgeItem[]>(()=>readStore().knowledge||initialKnowledge);
   const [conversations,setConversations]=useState<Conversation[]>(()=>readStore().conversations||sampleConversations);
-  const [connections,setConnections]=useState<Record<string,{connected:boolean;value:string}>>(()=>readStore().connections||{whatsapp:{connected:false,value:""},telegram:{connected:false,value:""}});
+  const [connections,setConnections]=useState<Record<string,{connected:boolean;value:string}>>(()=>readStore().connections||{whatsapp:{connected:false,value:""},telegram:{connected:false,value:""},discord:{connected:false,value:""}});
   const [plan,setPlan]=useState<string>(()=>readStore().plan||"Starter");
   useEffect(()=>saveStore({bots,knowledge,conversations,connections,plan}),[bots,knowledge,conversations,connections,plan]);
   return {bots,setBots,knowledge,setKnowledge,conversations,setConversations,connections,setConnections,plan,setPlan};
@@ -675,7 +364,7 @@ function useDemoData(){
 function Shell({children}:{children:React.ReactNode}){
   const [mobileOpen,setMobileOpen]=useState(false);
   const links=[{to:"/",label:"Overview",icon:LayoutDashboard},{to:"/marketplace",label:"Bot Marketplace",icon:Bot},{to:"/conversations",label:"Conversations",icon:MessageSquare},{to:"/knowledge",label:"Knowledge base",icon:BookOpen},{to:"/analytics",label:"Analytics",icon:Activity}];
-  return <div className="shell"><aside className={`sidebar ${mobileOpen?"mobile-open":""}`}><div className="logo"><span className="brand"><Sparkles size={17}/></span>AgentFlow</div><small>WORKSPACE</small>{links.map(item=><NavLink key={item.to} end={item.to==="/"} to={item.to} onClick={()=>setMobileOpen(false)}><item.icon/>{item.label}</NavLink>)}<small className="side-label">CHANNELS</small><NavLink to="/channels/whatsapp" onClick={()=>setMobileOpen(false)}><MessageCircle/>WhatsApp</NavLink><NavLink to="/channels/telegram" onClick={()=>setMobileOpen(false)}><Send/>Telegram</NavLink><small className="side-label">MANAGE</small><NavLink to="/settings" onClick={()=>setMobileOpen(false)}><Settings/>Bot settings</NavLink><NavLink to="/billing" onClick={()=>setMobileOpen(false)}><CreditCard/>Subscription</NavLink><div className="sidebar-bottom"><Link
+  return <div className="shell">{mobileOpen&&<button className="sidebar-backdrop" aria-label="Close navigation menu" onClick={()=>setMobileOpen(false)}/>}<aside className={`sidebar ${mobileOpen?"mobile-open":""}`}><Link to="/" className="logo" aria-label="RobotBox home" onClick={()=>setMobileOpen(false)}><span className="brand"><Sparkles size={17}/></span> RobotBox</Link><small>WORKSPACE</small>{links.map(item=><NavLink key={item.to} end={item.to==="/"} to={item.to} onClick={()=>setMobileOpen(false)}><item.icon/>{item.label}</NavLink>)}<small className="side-label">CHANNELS</small><NavLink to="/channels/whatsapp" onClick={()=>setMobileOpen(false)}><MessageCircle/>WhatsApp</NavLink><NavLink to="/channels/telegram" onClick={()=>setMobileOpen(false)}><Send/>Telegram</NavLink><NavLink to="/channels/discord" onClick={()=>setMobileOpen(false)}><Gamepad2/>Discord</NavLink><small className="side-label">MANAGE</small><NavLink to="/settings" onClick={()=>setMobileOpen(false)}><Settings/>Bot settings</NavLink><NavLink to="/billing" onClick={()=>setMobileOpen(false)}><CreditCard/>Subscription</NavLink><div className="sidebar-bottom"><Link
     to="/help-center"
     className="help-card"
     onClick={() => setMobileOpen(false)}
@@ -699,13 +388,13 @@ function Dashboard({data}:{data:ReturnType<typeof useDemoData>}){
  const [newName,setNewName]=useState("New AI Assistant");const [showCreate,setShowCreate]=useState(false);const nav=useNavigate();
  function create(e:FormEvent){e.preventDefault();const bot:BotItem={id:crypto.randomUUID(),name:newName.trim()||"New AI Assistant",description:"Your AI chatbot",instructions:"Be helpful, accurate and concise.",language:"English",status:"Draft",welcome:"Hello! How can I help you today?"};data.setBots(b=>[...b,bot]);nav(`/settings?bot=${bot.id}`);}
  const connected=Object.values(data.connections).filter((x:{connected:boolean})=>x.connected).length;
- return <Shell><section className="page"><PageHead eyebrow="OVERVIEW" title="Welcome to AgentFlow" description="Your AI assistant workspace at a glance." action={<button className="primary" onClick={()=>setShowCreate(!showCreate)}><Plus size={16}/> Create chatbot</button>}/>
+ return <Shell><section className="page"><PageHead eyebrow="OVERVIEW" title="Welcome to RobotBox" description="Your AI assistant workspace at a glance." action={<button className="primary" onClick={()=>setShowCreate(!showCreate)}><Plus size={16}/> Create chatbot</button>}/>
  <div className="welcome-banner"><div><span className="banner-tag"><Sparkles size={13}/> YOUR AI WORKSPACE</span><h2>Build better conversations.<br/>Automate the busywork.</h2><p>Set up your assistant, connect a channel and let it help your customers around the clock.</p><button className="banner-button" onClick={()=>nav("/settings")}>Configure your assistant <ArrowUpRight size={15}/></button></div><div className="banner-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="art-core"><Bot size={48}/></div><span className="float-chip chip-one"><MessageCircle size={15}/> Always on</span><span className="float-chip chip-two"><Zap size={15}/> AI powered</span></div></div>
- <div className="stats"><div className="stat-card"><div className="stat-top"><span>Chatbots</span><span className="stat-icon purple"><Bot/></span></div><b>{data.bots.length}</b><small>Created in this workspace</small></div><div className="stat-card"><div className="stat-top"><span>Connected channels</span><span className="stat-icon green"><Activity/></span></div><b>{connected} <em>/ 2</em></b><small>WhatsApp and Telegram</small></div><div className="stat-card"><div className="stat-top"><span>Conversations</span><span className="stat-icon blue"><MessageSquare/></span></div><b>{data.conversations.length}</b><small>Sample activity in preview</small></div><div className="stat-card"><div className="stat-top"><span>Current plan</span><span className="stat-icon orange"><Wallet/></span></div><b className="plan-stat">{data.plan}</b><small>Demo subscription</small></div></div>
+ <div className="stats"><div className="stat-card"><div className="stat-top"><span>Chatbots</span><span className="stat-icon purple"><Bot/></span></div><b>{data.bots.length}</b><small>Created in this workspace</small></div><div className="stat-card"><div className="stat-top"><span>Connected channels</span><span className="stat-icon green"><Activity/></span></div><b>{connected} <em>/ 3</em></b><small>WhatsApp, Telegram and Discord</small></div><div className="stat-card"><div className="stat-top"><span>Conversations</span><span className="stat-icon blue"><MessageSquare/></span></div><b>{data.conversations.length}</b><small>Sample activity in preview</small></div><div className="stat-card"><div className="stat-top"><span>Current plan</span><span className="stat-icon orange"><Wallet/></span></div><b className="plan-stat">{data.plan}</b><small>Demo subscription</small></div></div>
  {showCreate&&<form className="inline-create" onSubmit={create}><input value={newName} onChange={e=>setNewName(e.target.value)} placeholder="Give your chatbot a name" autoFocus/><button className="primary">Create chatbot</button><button type="button" className="secondary" onClick={()=>setShowCreate(false)}>Cancel</button></form>}
  <div className="section-row"><div><h2>Your chatbots</h2><p className="muted">Manage the assistants in your workspace.</p></div><button className="text-button" onClick={()=>nav("/settings")}>Manage settings <ArrowUpRight size={14}/></button></div>
  <div className="bot-grid">{data.bots.map(bot=><div className="bot-tile" key={bot.id}><div className="tile-head"><div className="bot-icon"><Bot/></div><span className={`status ${bot.status.toLowerCase()==="active"?"success":"draft"}`}>{bot.status}</span></div><h3>{bot.name}</h3><p>{bot.description||"No description added yet."}</p><div className="tile-foot"><span>{bot.language}</span><button onClick={()=>nav(`/settings?bot=${bot.id}`)}>Open settings <ArrowUpRight size={14}/></button></div></div>)}<button className="add-tile" onClick={()=>setShowCreate(true)}><span><Plus/></span><b>Create another chatbot</b><small>Set up a new AI assistant</small></button></div>
- <div className="section-row"><div><h2>Get started</h2><p className="muted">A few steps to get your assistant ready.</p></div></div><div className="setup-grid"><button onClick={()=>nav("/settings")}><span className="step-icon"><Settings/></span><span><b>1. Configure your bot</b><small>Set its name, instructions and greeting.</small></span><ArrowUpRight/></button><button onClick={()=>nav("/knowledge")}><span className="step-icon"><BookOpen/></span><span><b>2. Add knowledge</b><small>Give your assistant useful information.</small></span><ArrowUpRight/></button><button onClick={()=>nav("/channels/whatsapp")}><span className="step-icon"><MessageCircle/></span><span><b>3. Connect a channel</b><small>Prepare WhatsApp or Telegram.</small></span><ArrowUpRight/></button></div>
+ <div className="section-row"><div><h2>Get started</h2><p className="muted">A few steps to get your assistant ready.</p></div></div><div className="setup-grid"><button onClick={()=>nav("/settings")}><span className="step-icon"><Settings/></span><span><b>1. Configure your bot</b><small>Set its name, instructions and greeting.</small></span><ArrowUpRight/></button><button onClick={()=>nav("/knowledge")}><span className="step-icon"><BookOpen/></span><span><b>2. Add knowledge</b><small>Give your assistant useful information.</small></span><ArrowUpRight/></button><button onClick={()=>nav("/channels/whatsapp")}><span className="step-icon"><MessageCircle/></span><span><b>3. Connect a channel</b><small>Prepare WhatsApp, Telegram or Discord.</small></span><ArrowUpRight/></button></div>
  </section></Shell>;
 }
 function BotSettings({data}:{data:ReturnType<typeof useDemoData>}){
@@ -716,11 +405,11 @@ function BotSettings({data}:{data:ReturnType<typeof useDemoData>}){
  function remove(){if(!bot||!confirm(`Delete ${bot.name}?`))return;data.setBots(bs=>bs.filter(b=>b.id!==selected));setSelected(data.bots.find(b=>b.id!==selected)?.id||"");}
  return <Shell><section className="page"><PageHead eyebrow="CONFIGURATION" title="Bot settings" description="Shape your assistant's identity, tone and behavior."/>{data.bots.length===0?<div className="empty-state"><Bot/><h3>No chatbot yet</h3><p>Create a chatbot from the overview page to configure it here.</p></div>:<><div className="settings-select"><label>Choose chatbot<select value={selected} onChange={e=>setSelected(e.target.value)}>{data.bots.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label><span className="status draft">{bot?.status||"Draft"}</span></div>{bot&&<form className="settings-layout" onSubmit={submit}><div className="settings-main panel"><div className="panel-title"><div><h2>General information</h2><p>How your assistant appears to customers.</p></div><span className="soft-icon"><Bot/></span></div><label>Chatbot name<input value={bot.name} onChange={e=>update("name",e.target.value)} required/></label><label>Description<textarea rows={3} value={bot.description} onChange={e=>update("description",e.target.value)}/></label><label>Welcome message<textarea rows={3} value={bot.welcome||""} onChange={e=>update("welcome",e.target.value)}/><small>This is the first message shown when a conversation begins.</small></label><label>Language<select value={bot.language} onChange={e=>update("language",e.target.value)}><option>English</option><option>Swahili</option><option>French</option><option>Spanish</option><option>Arabic</option></select></label><div className="form-divider"/><div className="panel-title"><div><h2>AI instructions</h2><p>Tell your assistant how to respond and what it should prioritize.</p></div><span className="soft-icon"><Sparkles/></span></div><label>System instructions<textarea rows={8} value={bot.instructions} onChange={e=>update("instructions",e.target.value)} placeholder="You are a helpful customer support assistant..."/><small>Tip: Define the assistant's role, tone, boundaries and when to hand off to a human.</small></label><div className="form-actions"><button className="primary"><Check size={15}/> Save changes</button>{saved&&<span className="saved-note"><CheckCircle2 size={15}/> Saved in this browser</span>}</div></div><aside className="settings-aside"><div className="panel"><h3>Assistant status</h3><p className="muted">Your chatbot is currently in preview mode.</p><div className="status-line"><span className="status draft">Draft</span><span className="muted">Not published</span></div><button type="button" className="secondary full" onClick={()=>alert("Publishing will be enabled after backend setup.")}>Publish assistant <ArrowUpRight size={14}/></button></div><div className="panel danger-panel"><h3>Danger zone</h3><p className="muted">Permanently remove this chatbot from this browser preview.</p><button type="button" className="danger-button" onClick={remove}><Trash2 size={14}/> Delete chatbot</button></div></aside></form>}</>}</section></Shell>;
 }
-function ChannelPage({kind,data}:{kind:"whatsapp"|"telegram";data:ReturnType<typeof useDemoData>}){
- const isWa=kind==="whatsapp";const title=isWa?"WhatsApp":"Telegram";const item=data.connections[kind]||{connected:false,value:""};const [value,setValue]=useState(item.value);const [saved,setSaved]=useState(false);
+function ChannelPage({kind,data}:{kind:"whatsapp"|"telegram"|"discord";data:ReturnType<typeof useDemoData>}){
+ const isWa=kind==="whatsapp";const isTelegram=kind==="telegram";const title=isWa?"WhatsApp":isTelegram?"Telegram":"Discord";const item=data.connections[kind]||{connected:false,value:""};const [value,setValue]=useState(item.value);const [saved,setSaved]=useState(false);
  function submit(e:FormEvent){e.preventDefault();data.setConnections(c=>({...c,[kind]:{connected:false,value}}));setSaved(true);}
  function disconnect(){data.setConnections(c=>({...c,[kind]:{connected:false,value:""}}));setValue("");setSaved(false);}
- return <Shell><section className="page"><PageHead eyebrow="CHANNEL INTEGRATIONS" title={`${title} connection`} description={`Prepare ${title} as a messaging channel for your AI assistant.`}/><div className="integration-layout"><div className="integration-main panel"><div className={`integration-hero ${kind}`}><div className="integration-logo">{isWa?<MessageCircle size={34}/>:<Send size={34}/>}</div><div><h2>{title}</h2><p>{isWa?"Reach customers where they already chat.":"Let customers talk to your assistant through Telegram."}</p></div><span className="status draft">Preview only</span></div><div className="callout"><ShieldCheck size={18}/><div><b>Secure connection setup</b><p>This screen stores a placeholder locally. It does not contact Meta or Telegram, and no messages will be sent or received yet.</p></div></div><form className="channel-form" onSubmit={submit}><h3>{isWa?"WhatsApp Business setup":"Telegram bot setup"}</h3><p className="muted">{isWa?"Enter a reminder or reference for the WhatsApp Business account you plan to connect.":"Paste your Telegram bot token here as a local setup placeholder."}</p><label>{isWa?"Phone number or setup reference":"Telegram bot token"}<input type={isWa?"text":"password"} value={value} onChange={e=>{setValue(e.target.value);setSaved(false);}} placeholder={isWa?"e.g. +254 700 000 000":"Paste token (demo only)"}/></label><div className="form-actions"><button className="primary" disabled={!value.trim()}><Check size={15}/> Save setup details</button>{saved&&<span className="saved-note"><CheckCircle2 size={15}/> Saved locally</span>}</div></form><div className="form-divider"/><h3>What you'll need</h3><ul className="requirements"><li><CheckCircle2/> A business account and access to the provider dashboard.</li><li><CheckCircle2/> A verified phone number or bot identity.</li><li><CheckCircle2/> Webhook configuration and secure credential storage.</li><li><CheckCircle2/> Backend messaging service and provider verification.</li></ul></div><aside className="integration-aside panel"><div className="aside-icon"><Zap/></div><h3>Connection status</h3><span className="status draft">Not connected</span><p className="muted">Your channel becomes active after the backend integration is implemented and verified.</p>{item.value&&<div className="saved-reference"><small>Saved reference</small><b>{isWa?item.value:"••••••••••••"}</b></div>}<button className="secondary full" onClick={disconnect}>Clear saved details</button><a className="external-link" href={isWa?"https://developers.facebook.com/docs/whatsapp":"https://core.telegram.org/bots"} target="_blank" rel="noreferrer">Official {title} developer docs <ExternalLink size={13}/></a></aside></div></section></Shell>;
+ return <Shell><section className="page"><PageHead eyebrow="CHANNEL INTEGRATIONS" title={`${title} connection`} description={`Prepare ${title} as a messaging channel for your AI assistant.`}/><div className="integration-layout"><div className="integration-main panel"><div className={`integration-hero ${kind}`}><div className="integration-logo">{isWa?<MessageCircle size={34}/>:isTelegram?<Send size={34}/>:<Gamepad2 size={34}/>}</div><div><h2>{title}</h2><p>{isWa?"Reach customers where they already chat.":isTelegram?"Let customers talk to your assistant through Telegram.":"Bring your AI assistant into your Discord community and servers."}</p></div><span className="status draft">Preview only</span></div><div className="callout"><ShieldCheck size={18}/><div><b>Secure connection setup</b><p>This screen stores a placeholder locally. It does not contact the {title} platform, and no messages will be sent or received yet.</p></div></div><form className="channel-form" onSubmit={submit}><h3>{isWa?"WhatsApp Business setup":isTelegram?"Telegram bot setup":"Discord bot setup"}</h3><p className="muted">{isWa?"Enter a reminder or reference for the WhatsApp Business account you plan to connect.":isTelegram?"Paste your Telegram bot token here as a local setup placeholder.":"Enter a reminder or reference for the Discord application you plan to connect."}</p><label>{isWa?"Phone number or setup reference":isTelegram?"Telegram bot token":"Discord application ID or setup reference"}<input type={isTelegram?"password":"text"} value={value} onChange={e=>{setValue(e.target.value);setSaved(false);}} placeholder={isWa?"e.g. +254 700 000 000":isTelegram?"Paste token (demo only)":"Enter application ID (demo only)"}/></label><div className="form-actions"><button className="primary" disabled={!value.trim()}><Check size={15}/> Save setup details</button>{saved&&<span className="saved-note"><CheckCircle2 size={15}/> Saved locally</span>}</div></form><div className="form-divider"/><h3>What you'll need</h3><ul className="requirements"><li><CheckCircle2/> {isWa?"A WhatsApp Business account":isTelegram?"A Telegram bot created through BotFather":"A Discord application and bot user"} with access to its developer dashboard.</li><li><CheckCircle2/> {isWa?"A verified business phone number":isTelegram?"A Telegram bot token":"A Discord bot token and required server permissions"}.</li><li><CheckCircle2/> Webhook configuration and secure credential storage.</li><li><CheckCircle2/> Backend messaging service and provider verification.</li></ul></div><aside className="integration-aside panel"><div className="aside-icon"><Zap/></div><h3>Connection status</h3><span className="status draft">Not connected</span><p className="muted">Your channel becomes active after the backend integration is implemented and verified.</p>{item.value&&<div className="saved-reference"><small>Saved reference</small><b>{isWa||!isTelegram?item.value:"••••••••••••"}</b></div>}<button className="secondary full" onClick={disconnect}>Clear saved details</button><a className="external-link" href={isWa?"https://developers.facebook.com/docs/whatsapp":isTelegram?"https://core.telegram.org/bots":"https://discord.com/developers/docs/intro"} target="_blank" rel="noreferrer">Official {title} developer docs <ExternalLink size={13}/></a></aside></div></section></Shell>;
 }
 function Knowledge({data}:{data:ReturnType<typeof useDemoData>}){
  const [title,setTitle]=useState("");const [content,setContent]=useState("");const [query,setQuery]=useState("");const [editing,setEditing]=useState<string|null>(null);
@@ -785,7 +474,7 @@ function HelpCenter() {
         <div className="help-hero">
           <div className="help-hero-content">
             <span className="help-eyebrow">
-              <Sparkles size={14} /> AGENTFLOW SUPPORT
+              <Sparkles size={14} /> RobotBox SUPPORT
             </span>
 
             <h1>How can we help you?</h1>
@@ -851,7 +540,7 @@ function HelpCenter() {
             <p className="eyebrow">HELP & RESOURCES</p>
             <h2>Frequently asked questions</h2>
             <p className="muted">
-              Quick answers to common questions about AgentFlow.
+              Quick answers to common questions about RobotBox.
             </p>
           </div>
           <span className="help-faq-count">
@@ -890,7 +579,7 @@ function HelpCenter() {
           </div>
 
           <a
-            href="mailto:support@agentflow.com?subject=AgentFlow%20Support"
+            href="mailto:support@RobotBox.com?subject=RobotBox%20Support"
             className="help-contact-button"
           >
             Contact support <ArrowUpRight size={16} />
@@ -977,7 +666,7 @@ function Marketplace({data}:{data:ReturnType<typeof useDemoData>}) {
         <div className="marketplace-banner">
           <div>
             <span className="banner-tag">
-              <Sparkles size={13}/> AGENTFLOW MARKETPLACE
+              <Sparkles size={13}/> RobotBox MARKETPLACE
             </span>
             <h2>Find the right AI assistant for your business.</h2>
             <p>
@@ -1038,45 +727,57 @@ function Marketplace({data}:{data:ReturnType<typeof useDemoData>}) {
               const installed = data.bots.some(
                 bot => bot.id === `marketplace-${template.id}`
               );
+              const botIndex = marketplaceBots.findIndex(
+                bot => bot.id === template.id
+              );
+              const style = marketplaceBotStyles[botIndex % marketplaceBotStyles.length];
+              const BotIcon = style.icon;
 
               return (
                 <article className="marketplace-card" key={template.id}>
-                  <div className="marketplace-card-top">
-                    <div className="marketplace-bot-icon">
-                      <Bot size={23}/>
-                    </div>
-                    <span className="marketplace-category">
-                      {template.category}
-                    </span>
-                  </div>
 
-                  <h3>{template.name}</h3>
-                  <p>{template.description}</p>
+        <div className="marketplace-card-top">
+          <div className={`marketplace-bot-icon ${style.color}`}>
+            <BotIcon size={25} strokeWidth={1.8}/>
+            <span className="bot-icon-decoration"/>
+          </div>
 
-                  <div className="marketplace-card-bottom">
-                    <span className="marketplace-template-label">
-                      <Sparkles size={13}/> Ready-made template
-                    </span>
+          <span className="marketplace-category">
+            {template.category}
+          </span>
+        </div>
 
-                    <button
-                      className={installed?"secondary":"primary"}
-                      onClick={()=>installBot(template)}
-                    >
-                      {installed ? (
-                        <>
-                          <CheckCircle2 size={15}/>
-                          Configure bot
-                        </>
-                      ) : (
-                        <>
-                          <Plus size={15}/>
-                          Add to workspace
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </article>
-              );
+        <div className="marketplace-card-content">
+          <h3>{template.name}</h3>
+          <p>{template.description}</p>
+        </div>
+
+        <div className="marketplace-card-bottom">
+          <span className="marketplace-template-label">
+            <Sparkles size={13}/>
+            Ready-made template
+          </span>
+
+          <button
+            className={installed ? "secondary" : "primary"}
+            onClick={() => installBot(template)}
+          >
+            {installed ? (
+              <>
+                <CheckCircle2 size={15}/>
+            Configure
+          </>
+        ) : (
+          <>
+            <Plus size={15}/>
+            Install bot
+          </>
+        )}
+      </button>
+    </div>
+
+  </article>
+);
             })}
           </div>
         ) : (
@@ -1109,6 +810,7 @@ export default function App(){const data=useDemoData();return <Routes>
   <Route path="/bots/:id" element={<BotTest data={data}/>}/>
   <Route path="/channels/whatsapp" element={<ChannelPage kind="whatsapp" data={data}/>}/>
   <Route path="/channels/telegram" element={<ChannelPage kind="telegram" data={data}/>}/>
+  <Route path="/channels/discord" element={<ChannelPage kind="discord" data={data}/>}/>
   <Route path="/knowledge" element={<Knowledge data={data}/>}/>
   <Route path="/conversations" element={<Conversations data={data}/>}/>
   <Route path="/analytics" element={<Analytics data={data}/>}/>
@@ -1116,4 +818,3 @@ export default function App(){const data=useDemoData();return <Routes>
   <Route path="/login" element={<Navigate to="/" replace/>}/>
   <Route path="/register" element={<Navigate to="/" replace/>}/>
   <Route path="*" element={<Navigate to="/" replace/>}/></Routes>;}
-
