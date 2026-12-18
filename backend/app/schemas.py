@@ -111,6 +111,20 @@ class ConversationStatusInput(BaseModel):
     status: str = Field(pattern="^(Open|Resolved|Pending)$")
 
 
+class WhatsAppConnectInput(BaseModel):
+    phone_number_id: str = Field(min_length=3, max_length=100)
+    waba_id: str = Field(min_length=3, max_length=100)
+    access_token: str = Field(min_length=20, max_length=5000)
+    verify_token: str = Field(min_length=8, max_length=200)
+    app_secret: str = Field(min_length=20, max_length=500)
+    bot_id: str
+
+
+class TelegramConnectInput(BaseModel):
+    bot_token: str = Field(min_length=20, max_length=300)
+    bot_id: str
+
+
 class ChannelPatch(BaseModel):
     connected: bool | None = None
     display_name: str | None = Field(default=None, max_length=120)
@@ -123,6 +137,8 @@ class ChannelOut(ORMModel):
     connected: bool
     display_name: str | None
     external_account_id: str | None
+    bot_id: str | None = None
+    webhook_url: str | None = None
     created_at: datetime
     updated_at: datetime
 

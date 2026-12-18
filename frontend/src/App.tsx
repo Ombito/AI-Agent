@@ -342,14 +342,14 @@ function useDemoData(){
   const [bots,setBotsState]=useState<BotItem[]>([]);
   const [knowledge,setKnowledgeState]=useState<KnowledgeItem[]>([]);
   const [conversations,setConversations]=useState<Conversation[]>([]);
-  const [connections,setConnectionsState]=useState<Record<string,{connected:boolean;value:string}>>({whatsapp:{connected:false,value:""},telegram:{connected:false,value:""},discord:{connected:false,value:""}});
+  const [connections,setConnectionsState]=useState<Record<string,{connected:boolean;value:string;id:string;botId:string;webhookUrl:string}>>({whatsapp:{connected:false,value:"",id:"",botId:"",webhookUrl:""},telegram:{connected:false,value:"",id:"",botId:"",webhookUrl:""},discord:{connected:false,value:"",id:"",botId:"",webhookUrl:""}});
   const [plan,setPlanState]=useState<string>("Starter");
   const [user,setUser]=useState<User|null>(null);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const [overview,setOverview]=useState<any>(null);
   const [conversationDetails,setConversationDetails]=useState<Record<string,ConversationDetail>>({});
-  const botSaveTimers=useRef<Record<string,number>>({});
+  const botSyncQueue=useRef<Promise<void>>(Promise.resolve());
   useEffect(()=>{
     if(!token.get()){setLoading(false);return;}
     let live=true;
@@ -359,23 +359,32 @@ function useDemoData(){
         setUser(u);setBotsState(b);
         setKnowledgeState(k.map(x=>({...x,updated:new Date(x.updated_at||x.created_at||Date.now()).toLocaleDateString()})));
         setConversations(c.map(x=>({id:x.id,name:x.customer_name,channel:x.channel.replace("_"," "),date:new Date(x.updated_at).toLocaleString(),status:x.status,preview:"Open conversation",messages:[]})));
-        const mapped:any={whatsapp:{connected:false,value:""},telegram:{connected:false,value:""},discord:{connected:false,value:""}};
-        ch.forEach((x:ChannelRecord)=>{const key=x.provider.toLowerCase();mapped[key]={connected:x.connected,value:x.display_name||x.external_account_id||""};});
+        const mapped:any={whatsapp:{connected:false,value:"",id:"",botId:"",webhookUrl:""},telegram:{connected:false,value:"",id:"",botId:"",webhookUrl:""},discord:{connected:false,value:"",id:"",botId:"",webhookUrl:""}};
+        ch.forEach((x:ChannelRecord)=>{const key=x.provider.toLowerCase();mapped[key]={connected:x.connected,value:x.display_name||x.external_account_id||"",id:x.id,botId:x.bot_id||"",webhookUrl:x.webhook_url||""};});
         setConnectionsState(mapped);setPlanState(sub?.plan||"Starter");setOverview(stats);
       }).catch(e=>{if(live)setError(e.message);})
       .finally(()=>{if(live)setLoading(false);});
     return ()=>{live=false;};
   },[]);
   const setBots = (action:React.SetStateAction<BotItem[]>)=>{
-    const next=typeof action==="function"?(action as (v:BotItem[])=>BotItem[])(bots):action;
-    const oldIds=new Set(bots.map(x=>x.id)),newIds=new Set(next.map(x=>x.id));
-    bots.filter(x=>!newIds.has(x.id)).forEach(x=>api.deleteBot(x.id).catch(e=>setError(e.message)));
-    next.forEach(x=>{
-      const old=bots.find(y=>y.id===x.id);
-      if(!old)api.createBot(x as any).catch(e=>setError(e.message));
-      else if(JSON.stringify(old)!==JSON.stringify(x)){window.clearTimeout(botSaveTimers.current[x.id]);botSaveTimers.current[x.id]=window.setTimeout(()=>api.updateBot(x.id,x as any).catch(e=>setError(e.message)),500);}
-    });
+    const previous=bots;
+    const next=typeof action==="function"?(action as (v:BotItem[])=>BotItem[])(previous):action;
     setBotsState(next);
+    botSyncQueue.current=botSyncQueue.current.then(async()=>{
+      const oldIds=new Set(previous.map(x=>x.id)),newIds=new Set(next.map(x=>x.id));
+      for(const old of previous){if(!newIds.has(old.id))await api.deleteBot(old.id);}
+      for(const item of next){
+        const old=previous.find(x=>x.id===item.id);
+        const payload={id:item.id,name:item.name,description:item.description,instructions:item.instructions,language:item.language,status:item.status,welcome:item.welcome||""};
+        if(!old)await api.createBot(payload as any);
+        else if(JSON.stringify(old)!==JSON.stringify(item))await api.updateBot(item.id,payload);
+      }
+      const persisted=await api.bots();
+      setBotsState(persisted);
+    }).catch(async(e)=>{
+      setError(e instanceof Error?e.message:"Unable to save chatbot to the database");
+      try{setBotsState(await api.bots());}catch{}
+    });
   };
   const setKnowledge = (action:React.SetStateAction<KnowledgeItem[]>)=>{
     const next=typeof action==="function"?(action as (v:KnowledgeItem[])=>KnowledgeItem[])(knowledge):action;
@@ -389,13 +398,18 @@ function useDemoData(){
     });
     setKnowledgeState(next);
   };
-  const setConnections = (action:React.SetStateAction<Record<string,{connected:boolean;value:string}>>)=>{
-    const next=typeof action==="function"?(action as (v:Record<string,{connected:boolean;value:string}>)=>Record<string,{connected:boolean;value:string}>)(connections):action;
-    Object.entries(next).forEach(([key,v])=>{if(JSON.stringify(connections[key])!==JSON.stringify(v))api.updateChannel(key.toUpperCase(),{connected:v.connected,display_name:v.value||null}).catch(e=>setError(e.message));});
+  const setConnections = (action:React.SetStateAction<Record<string,{connected:boolean;value:string;id:string;botId:string;webhookUrl:string}>>)=>{
+    const next=typeof action==="function"?(action as (v:Record<string,{connected:boolean;value:string;id:string;botId:string;webhookUrl:string}>)=>Record<string,{connected:boolean;value:string;id:string;botId:string;webhookUrl:string}>)(connections):action;
     setConnectionsState(next);
   };
+  const refreshChannels=async()=>{
+    const rows=await api.channels();
+    const mapped:any={whatsapp:{connected:false,value:"",id:"",botId:"",webhookUrl:""},telegram:{connected:false,value:"",id:"",botId:"",webhookUrl:""},discord:{connected:false,value:"",id:"",botId:"",webhookUrl:""}};
+    rows.forEach(x=>{mapped[x.provider.toLowerCase()]={connected:x.connected,value:x.display_name||x.external_account_id||"",id:x.id,botId:x.bot_id||"",webhookUrl:x.webhook_url||""};});
+    setConnectionsState(mapped);
+  };
   const setPlan=(value:string)=>{setPlanState(value);api.updatePlan(value).catch(e=>setError(e.message));};
-  return {bots,setBots,knowledge,setKnowledge,conversations,setConversations,connections,setConnections,plan,setPlan,user,loading,error,overview,conversationDetails,setConversationDetails};
+  return {bots,setBots,knowledge,setKnowledge,conversations,setConversations,connections,setConnections,refreshChannels,plan,setPlan,user,loading,error,overview,conversationDetails,setConversationDetails};
 }
 
 function Shell({children}:{children:React.ReactNode}){
@@ -443,10 +457,32 @@ function BotSettings({data}:{data:ReturnType<typeof useDemoData>}){
  return <Shell><section className="page"><PageHead eyebrow="CONFIGURATION" title="Bot settings" description="Shape your assistant's identity, tone and behavior."/>{data.bots.length===0?<div className="empty-state"><Bot/><h3>No chatbot yet</h3><p>Create a chatbot from the overview page to configure it here.</p></div>:<><div className="settings-select"><label>Choose chatbot<select value={selected} onChange={e=>setSelected(e.target.value)}>{data.bots.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label><span className="status draft">{bot?.status||"Draft"}</span></div>{bot&&<form className="settings-layout" onSubmit={submit}><div className="settings-main panel"><div className="panel-title"><div><h2>General information</h2><p>How your assistant appears to customers.</p></div><span className="soft-icon"><Bot/></span></div><label>Chatbot name<input value={bot.name} onChange={e=>update("name",e.target.value)} required/></label><label>Description<textarea rows={3} value={bot.description} onChange={e=>update("description",e.target.value)}/></label><label>Welcome message<textarea rows={3} value={bot.welcome||""} onChange={e=>update("welcome",e.target.value)}/><small>This is the first message shown when a conversation begins.</small></label><label>Language<select value={bot.language} onChange={e=>update("language",e.target.value)}><option>English</option><option>Swahili</option><option>French</option><option>Spanish</option><option>Arabic</option></select></label><div className="form-divider"/><div className="panel-title"><div><h2>AI instructions</h2><p>Tell your assistant how to respond and what it should prioritize.</p></div><span className="soft-icon"><Sparkles/></span></div><label>System instructions<textarea rows={8} value={bot.instructions} onChange={e=>update("instructions",e.target.value)} placeholder="You are a helpful customer support assistant..."/><small>Tip: Define the assistant's role, tone, boundaries and when to hand off to a human.</small></label><div className="form-actions"><button className="primary"><Check size={15}/> Save changes</button>{saved&&<span className="saved-note"><CheckCircle2 size={15}/> Saved to your workspace</span>}</div></div><aside className="settings-aside"><div className="panel"><h3>Assistant status</h3><p className="muted">Your chatbot is currently in preview mode.</p><div className="status-line"><span className="status draft">Draft</span><span className="muted">Not published</span></div><button type="button" className="secondary full" onClick={()=>alert("Publishing will be enabled after backend setup.")}>Publish assistant <ArrowUpRight size={14}/></button></div><div className="panel danger-panel"><h3>Danger zone</h3><p className="muted">Permanently remove this chatbot from this browser preview.</p><button type="button" className="danger-button" onClick={remove}><Trash2 size={14}/> Delete chatbot</button></div></aside></form>}</>}</section></Shell>;
 }
 function ChannelPage({kind,data}:{kind:"whatsapp"|"telegram"|"discord";data:ReturnType<typeof useDemoData>}){
- const isWa=kind==="whatsapp";const isTelegram=kind==="telegram";const title=isWa?"WhatsApp":isTelegram?"Telegram":"Discord";const item=data.connections[kind]||{connected:false,value:""};const [value,setValue]=useState(item.value);const [saved,setSaved]=useState(false);
- function submit(e:FormEvent){e.preventDefault();data.setConnections(c=>({...c,[kind]:{connected:false,value}}));setSaved(true);}
- function disconnect(){data.setConnections(c=>({...c,[kind]:{connected:false,value:""}}));setValue("");setSaved(false);}
- return <Shell><section className="page"><PageHead eyebrow="CHANNEL INTEGRATIONS" title={`${title} connection`} description={`Prepare ${title} as a messaging channel for your AI assistant.`}/><div className="integration-layout"><div className="integration-main panel"><div className={`integration-hero ${kind}`}><div className="integration-logo">{isWa?<MessageCircle size={34}/>:isTelegram?<Send size={34}/>:<Gamepad2 size={34}/>}</div><div><h2>{title}</h2><p>{isWa?"Reach customers where they already chat.":isTelegram?"Let customers talk to your assistant through Telegram.":"Bring your AI assistant into your Discord community and servers."}</p></div><span className="status draft">Preview only</span></div><div className="callout"><ShieldCheck size={18}/><div><b>Secure connection setup</b><p>This screen saves only a non-secret setup reference. It does not authenticate with {title}; live message delivery requires provider credentials and webhook configuration.</p></div></div><form className="channel-form" onSubmit={submit}><h3>{isWa?"WhatsApp Business setup":isTelegram?"Telegram bot setup":"Discord bot setup"}</h3><p className="muted">{isWa?"Enter a reminder or reference for the WhatsApp Business account you plan to connect.":isTelegram?"Enter your Telegram bot username or a non-secret setup note.":"Enter a reminder or reference for the Discord application you plan to connect."}</p><label>{isWa?"Phone number or setup reference":isTelegram?"Telegram bot username or setup note":"Discord application ID or setup reference"}<input type={"text"} value={value} onChange={e=>{setValue(e.target.value);setSaved(false);}} placeholder={isWa?"e.g. +254 700 000 000":isTelegram?"@your_bot_username":"Enter application ID (demo only)"}/></label><div className="form-actions"><button className="primary" disabled={!value.trim()}><Check size={15}/> Save setup details</button>{saved&&<span className="saved-note"><CheckCircle2 size={15}/> Saved to your workspace</span>}</div></form><div className="form-divider"/><h3>What you'll need</h3><ul className="requirements"><li><CheckCircle2/> {isWa?"A WhatsApp Business account":isTelegram?"A Telegram bot created through BotFather":"A Discord application and bot user"} with access to its developer dashboard.</li><li><CheckCircle2/> {isWa?"A verified business phone number":isTelegram?"A Telegram bot token":"A Discord bot token and required server permissions"}.</li><li><CheckCircle2/> Webhook configuration and secure credential storage.</li><li><CheckCircle2/> Backend messaging service and provider verification.</li></ul></div><aside className="integration-aside panel"><div className="aside-icon"><Zap/></div><h3>Connection status</h3><span className="status draft">Not connected</span><p className="muted">Your channel becomes active after the backend integration is implemented and verified.</p>{item.value&&<div className="saved-reference"><small>Saved reference</small><b>{isWa||!isTelegram?item.value:"••••••••••••"}</b></div>}<button className="secondary full" onClick={disconnect}>Clear saved details</button><a className="external-link" href={isWa?"https://developers.facebook.com/docs/whatsapp":isTelegram?"https://core.telegram.org/bots":"https://discord.com/developers/docs/intro"} target="_blank" rel="noreferrer">Official {title} developer docs <ExternalLink size={13}/></a></aside></div></section></Shell>;
+ const isWa=kind==="whatsapp";const isTelegram=kind==="telegram";const title=isWa?"WhatsApp":isTelegram?"Telegram":"Discord";
+ const item=data.connections[kind]||{connected:false,value:"",id:"",botId:"",webhookUrl:""};
+ const [botId,setBotId]=useState(item.botId||data.bots[0]?.id||"");
+ const [botToken,setBotToken]=useState("");const [phoneId,setPhoneId]=useState("");const [wabaId,setWabaId]=useState("");const [accessToken,setAccessToken]=useState("");const [verifyToken,setVerifyToken]=useState("");const [appSecret,setAppSecret]=useState("");
+ const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [saved,setSaved]=useState(false);
+ useEffect(()=>{if(item.botId)setBotId(item.botId);else if(!botId&&data.bots[0])setBotId(data.bots[0].id);},[item.botId,data.bots]);
+ async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError("");setSaved(false);try{
+   if(isTelegram)await api.connectTelegram({bot_token:botToken,bot_id:botId});
+   else if(isWa)await api.connectWhatsApp({phone_number_id:phoneId,waba_id:wabaId,access_token:accessToken,verify_token:verifyToken,app_secret:appSecret,bot_id:botId});
+   else throw new Error("Discord integration is not implemented yet.");
+   await data.refreshChannels();setSaved(true);setBotToken("");setAccessToken("");setAppSecret("");
+ }catch(err){setError(err instanceof Error?err.message:"Could not connect channel");}finally{setBusy(false);}}
+ async function disconnect(){if(!confirm(`Disconnect ${title}?`))return;setBusy(true);setError("");try{await api.disconnectChannel(kind.toUpperCase());await data.refreshChannels();setSaved(false);}catch(err){setError(err instanceof Error?err.message:"Could not disconnect channel");}finally{setBusy(false);}}
+ const webhook=item.webhookUrl||"The backend will generate this after connection.";
+ return <Shell><section className="page"><PageHead eyebrow="CHANNEL INTEGRATIONS" title={`${title} connection`} description={`Connect ${title} to a chatbot and receive customer messages directly in your AgentFlow inbox.`}/><div className="integration-layout"><div className="integration-main panel"><div className={`integration-hero ${kind}`}><div className="integration-logo">{isWa?<MessageCircle size={34}/>:isTelegram?<Send size={34}/>:<Gamepad2 size={34}/>}</div><div><h2>{title}</h2><p>{isWa?"WhatsApp Business Cloud API":isTelegram?"Telegram Bot API":"Discord"}</p></div><span className={`status ${item.connected?"success":"draft"}`}>{item.connected?"Connected":"Not connected"}</span></div>
+ {!data.bots.length?<div className="callout"><ShieldCheck size={18}/><div><b>Create a chatbot first</b><p>Each channel must be assigned to one of your saved chatbots.</p></div></div>:<form className="channel-form" onSubmit={submit}>
+ <h3>{isWa?"Connect WhatsApp Cloud API":isTelegram?"Connect your Telegram bot":"Discord setup"}</h3>
+ <label>Chatbot<select value={botId} onChange={e=>setBotId(e.target.value)} required><option value="">Select a chatbot</option>{data.bots.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+ {isTelegram&&<label>Telegram bot token<input type="password" value={botToken} onChange={e=>setBotToken(e.target.value)} placeholder="Paste the token from @BotFather" required autoComplete="off"/><small>The token is sent directly to your backend and encrypted before storage.</small></label>}
+ {isWa&&<><label>Phone Number ID<input value={phoneId} onChange={e=>setPhoneId(e.target.value)} required placeholder="Meta WhatsApp Phone Number ID"/></label><label>WhatsApp Business Account ID (WABA ID)<input value={wabaId} onChange={e=>setWabaId(e.target.value)} required placeholder="WABA ID"/></label><label>Permanent access token<input type="password" value={accessToken} onChange={e=>setAccessToken(e.target.value)} required placeholder="Meta system-user access token" autoComplete="off"/></label><label>Webhook verify token<input type="password" value={verifyToken} onChange={e=>setVerifyToken(e.target.value)} required minLength={8} placeholder="Create a random phrase (8+ characters)" autoComplete="off"/></label><label>Meta App Secret<input type="password" value={appSecret} onChange={e=>setAppSecret(e.target.value)} required placeholder="Found in Meta App Settings → Basic" autoComplete="off"/></label></>}
+ {isTelegram||isWa?<div className="form-actions"><button className="primary" disabled={busy||!botId||(isTelegram?!botToken:!phoneId||!wabaId||!accessToken||!verifyToken||!appSecret)}>{busy?"Connecting…":`Connect ${title}`}</button>{saved&&<span className="saved-note"><CheckCircle2 size={15}/> Connected and saved in PostgreSQL</span>}</div>:<p className="muted">Discord integration is not part of this release.</p>}
+ {error&&<p className="auth-error">{error}</p>}
+ </form>}
+ {item.connected&&<div className="saved-reference"><b>Connected account:</b> {item.value}<br/><b>Assigned chatbot:</b> {data.bots.find(b=>b.id===item.botId)?.name||"Unknown"}<p><small>Webhook callback URL</small><br/><code>{webhook}</code></p><button className="danger-button" onClick={disconnect} disabled={busy}>Disconnect {title}</button></div>}
+ </div><aside className="integration-aside panel"><div className="aside-icon"><ShieldCheck/></div><h3>Before connecting</h3>{isWa?<ul className="requirements"><li>Meta Business portfolio and WhatsApp Business Account.</li><li>Phone Number ID and WABA ID.</li><li>System-user access token with `whatsapp_business_messaging` and `whatsapp_business_management` permissions.</li><li>Public HTTPS backend URL and Meta webhook subscription for the `messages` field.</li></ul>:isTelegram?<ul className="requirements"><li>Create a bot with Telegram's @BotFather.</li><li>Copy the bot token; keep it private.</li><li>Expose your backend over public HTTPS. Telegram webhooks require HTTPS.</li><li>Send `/start` to your bot to begin a conversation.</li></ul>:<p className="muted">Discord is not implemented yet.</p>}
+ <div className="form-divider"/><p className="muted">Webhook base URL</p><code>{import.meta.env.VITE_API_URL||"http://127.0.0.1:8000"}</code><p className="muted">For local development, use an HTTPS tunnel (for example, Cloudflare Tunnel or ngrok) and set the resulting URL as PUBLIC_BASE_URL in backend/.env.</p><a className="external-link" href={isWa?"https://developers.facebook.com/docs/whatsapp/cloud-api": "https://core.telegram.org/bots/api"} target="_blank" rel="noreferrer">Official {title} documentation <ExternalLink size={13}/></a></aside></div></section></Shell>;
 }
 function Knowledge({data}:{data:ReturnType<typeof useDemoData>}){
  const [title,setTitle]=useState("");const [content,setContent]=useState("");const [query,setQuery]=useState("");const [editing,setEditing]=useState<string|null>(null);

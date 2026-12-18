@@ -83,6 +83,7 @@ class Conversation(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     bot_id: Mapped[str | None] = mapped_column(ForeignKey("bots.id", ondelete="SET NULL"), nullable=True)
+    external_chat_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
     customer_name: Mapped[str] = mapped_column(String(120))
     channel: Mapped[ChannelProvider] = mapped_column(Enum(ChannelProvider), default=ChannelProvider.WEB_CHAT)
     status: Mapped[str] = mapped_column(String(20), default="Open")
@@ -101,6 +102,7 @@ class Message(Base):
     conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"), index=True)
     role: Mapped[MessageRole] = mapped_column(Enum(MessageRole))
     content: Mapped[str] = mapped_column(Text)
+    external_message_id: Mapped[str | None] = mapped_column(String(200), nullable=True, unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     conversation: Mapped[Conversation] = relationship(back_populates="messages")
@@ -114,9 +116,10 @@ class ChannelConnection(Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     provider: Mapped[ChannelProvider] = mapped_column(Enum(ChannelProvider))
     connected: Mapped[bool] = mapped_column(Boolean, default=False)
+    bot_id: Mapped[str | None] = mapped_column(ForeignKey("bots.id", ondelete="SET NULL"), nullable=True)
     display_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     external_account_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
-    # Store only encrypted provider credentials here after implementing key management.
+    # Provider tokens and webhook secrets are Fernet-encrypted before persistence.
     encrypted_credentials: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)

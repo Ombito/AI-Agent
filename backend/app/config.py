@@ -8,6 +8,11 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 1440
     client_origin: str = "http://localhost:5173"
+    public_base_url: str = ""
+    channel_encryption_key: str = ""
+    openai_api_key: str = ""
+    openai_model: str = "gpt-4.1-mini"
+    meta_graph_version: str = "v27.0"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
