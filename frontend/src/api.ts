@@ -7,7 +7,7 @@ export type ConversationRecord = { id:string; bot_id:string|null; customer_name:
 export type MessageRecord = { id:string; role:"USER"|"ASSISTANT"|"SYSTEM"|"AGENT"; content:string; created_at:string };
 export type ConversationDetail = ConversationRecord & { messages:MessageRecord[] };
 export type ChannelRecord = { id:string; provider:string; connected:boolean; display_name:string|null; external_account_id:string|null; bot_id:string|null; webhook_url:string|null; created_at:string; updated_at:string };
-export type Overview = { bot_count:number; active_bots:number; conversation_count:number; open_conversations:number; connected_channels:number };
+export type Overview = { bot_count:number; active_bots:number; conversation_count:number; open_conversations:number; connected_channels:number; message_count:number; channel_breakdown:Record<string,number> };
 
 export const token = {
   get: () => localStorage.getItem("agentflow_token"),

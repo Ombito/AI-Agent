@@ -607,3 +607,10 @@ textarea { resize: vertical; line-height: 1.7; }
 .auth-error{color:#b42318;background:#fff0ee;padding:10px;border-radius:8px}
 .loading-screen{min-height:100vh;display:grid;place-items:center;color:#687086;font-weight:600}
 .signout{padding:7px 12px;margin-right:10px}
+
+.analytics-activity-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:20px 0}
+.analytics-activity-summary>div{display:flex;flex-direction:column;gap:6px;padding:16px;border:1px solid var(--border,#e8eaf0);border-radius:12px;background:var(--surface,#fff)}
+.analytics-activity-summary>div b{font-size:26px;line-height:1.2}
+.analytics-activity-summary>div span{font-size:13px;color:var(--muted,#737987)}
+.analytics-activity-summary>p{grid-column:1/-1;font-size:13px;margin:0}
+@media(max-width:640px){.analytics-activity-summary{grid-template-columns:1fr}}
