@@ -32,6 +32,7 @@ class AuthResponse(BaseModel):
 
 
 class BotInput(BaseModel):
+    id: str | None = None
     name: str = Field(min_length=1, max_length=100)
     description: str = Field(default="", max_length=500)
     instructions: str = Field(default="Be helpful, accurate and concise.", max_length=12000)
@@ -62,6 +63,7 @@ class BotOut(ORMModel):
 
 
 class KnowledgeInput(BaseModel):
+    id: str | None = None
     title: str = Field(min_length=1, max_length=160)
     content: str = Field(min_length=1, max_length=100000)
 

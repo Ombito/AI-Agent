@@ -592,3 +592,18 @@ textarea { resize: vertical; line-height: 1.7; }
   .inbox-toolbar .search-box, .inbox-toolbar select { width: 100%; }
   .billing-current { gap: 10px; }
 }
+
+/* API-backed authentication */
+.auth-page{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--page,#f7f8fc)}
+.auth-card{width:min(100%,440px);background:#fff;border:1px solid #e8eaf1;border-radius:20px;padding:36px;box-shadow:0 18px 60px rgba(30,40,80,.08)}
+.auth-card .logo{display:inline-flex;margin-bottom:34px}
+.auth-card h1{margin:8px 0;font-size:30px}
+.auth-card form{display:grid;gap:16px;margin-top:24px}
+.auth-card label{display:grid;gap:7px;font-weight:600}
+.auth-card input{width:100%;padding:12px 13px;border:1px solid #dfe3ec;border-radius:9px;font:inherit}
+.auth-card label small{font-weight:400;color:#7b8497}
+.auth-switch{text-align:center;margin-top:22px;color:#697386}
+.auth-switch a{font-weight:700}
+.auth-error{color:#b42318;background:#fff0ee;padding:10px;border-radius:8px}
+.loading-screen{min-height:100vh;display:grid;place-items:center;color:#687086;font-weight:600}
+.signout{padding:7px 12px;margin-right:10px}

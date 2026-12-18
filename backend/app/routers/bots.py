@@ -15,7 +15,8 @@ def list_bots(db: Session = Depends(get_db), user: User = Depends(get_current_us
 
 @router.post("", response_model=BotOut, status_code=status.HTTP_201_CREATED)
 def create_bot(data: BotInput, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    bot = Bot(user_id=user.id, **data.model_dump())
+    payload = data.model_dump(exclude={"id"})
+    bot = Bot(id=data.id, user_id=user.id, **payload) if data.id else Bot(user_id=user.id, **payload)
     db.add(bot)
     db.commit()
     db.refresh(bot)

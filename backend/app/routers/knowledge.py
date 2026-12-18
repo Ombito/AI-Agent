@@ -15,7 +15,8 @@ def list_sources(db: Session = Depends(get_db), user: User = Depends(get_current
 
 @router.post("", response_model=KnowledgeOut, status_code=status.HTTP_201_CREATED)
 def create_source(data: KnowledgeInput, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    source = KnowledgeSource(user_id=user.id, **data.model_dump())
+    payload = data.model_dump(exclude={"id"})
+    source = KnowledgeSource(id=data.id, user_id=user.id, **payload) if data.id else KnowledgeSource(user_id=user.id, **payload)
     db.add(source)
     db.commit()
     db.refresh(source)
