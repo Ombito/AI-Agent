@@ -377,7 +377,7 @@ function useDemoData(){
         const old=previous.find(x=>x.id===item.id);
         const payload={id:item.id,name:item.name,description:item.description,instructions:item.instructions,language:item.language,status:item.status,welcome:item.welcome||""};
         if(!old)await api.createBot(payload as any);
-        else if(JSON.stringify(old)!==JSON.stringify(item))await api.updateBot(item.id,payload);
+        else if(JSON.stringify(old)!==JSON.stringify(item))await api.updateBot(item.id, payload);
       }
       const persisted=await api.bots();
       setBotsState(persisted);
