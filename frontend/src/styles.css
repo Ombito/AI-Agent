@@ -50,7 +50,7 @@ svg { flex: 0 0 auto; }
   flex: 0 0 auto;
   text-decoration: none;
   cursor: pointer;
-  border-radius: 10px;
+  border-radius: 12px;
   transition: opacity .2s ease, transform .2s ease;
   align-items: center;
   gap: 11px;
@@ -111,7 +111,7 @@ svg { flex: 0 0 auto; }
   margin: 0 2px 17px;
   padding: 12px 10px;
   border: 1px solid rgba(255,255,255,.1);
-  border-radius: 10px;
+  border-radius: 12px;
   background: rgba(255,255,255,.045);
   transition: .2s ease;
 }
@@ -492,7 +492,7 @@ textarea { resize: vertical; line-height: 1.7; }
 .marketplace-card { min-width: 0; min-height: 220px; display: flex; flex-direction: column; padding: 17px; border: 1px solid #e8eaf1; border-radius: 14px; background: #fff; box-shadow: 0 4px 14px rgba(31,39,73,.025); transition: transform .2s,border-color .2s,box-shadow .2s; }
 .marketplace-card:hover { transform: translateY(-3px); border-color: #dcd7ff; box-shadow: 0 13px 28px rgba(37,34,91,.08); }
 .marketplace-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.marketplace-bot-icon { width: 48px; height: 48px; position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 10px; }
+.marketplace-bot-icon { width: 48px; height: 48px; position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 14px; }
 .marketplace-bot-icon > svg { position: relative; z-index: 1; }
 .bot-icon-decoration { width: 28px; height: 28px; position: absolute; right: -8px; bottom: -10px; border-radius: 50%; background: rgba(255,255,255,.35); }
 .marketplace-category { max-width: 62%; padding: 6px 8px; border-radius: 20px; color: #777f92; background: #f5f6fa; font-size: 8px; font-weight: 700; line-height: 1.25; text-align: right; }
@@ -640,3 +640,13 @@ textarea { resize: vertical; line-height: 1.7; }
 .selected-upload { display: flex; align-items: center; gap: 7px; margin: 0; color: #5d6680; font-size: 11px; overflow-wrap: anywhere; }
 .marketplace-card { min-height: 245px; }
 @media (max-width: 640px) { .marketplace-bot-image { width: 58px; height: 58px; } }
+
+/* Bot identity in Playground and Conversations */
+.playground-bot-picker { display:flex; align-items:center; gap:14px; margin-bottom:12px; }
+.playground-bot-picker label { flex:1; min-width:0; margin:0; }
+.playground-bot-image { width:58px; height:58px; flex:0 0 58px; display:grid; place-items:center; overflow:hidden; border-radius:14px; color:#675bd2; background:#f0efff; }
+.playground-bot-image img, .conversation-avatar img { width:100%; height:100%; object-fit:cover; display:block; }
+.chat-bot-image { width:46px; height:46px; flex-basis:46px; border-radius:12px; }
+.conversation-avatar img { border-radius:50%; }
+.conversation-bot-name { margin:3px 0 6px !important; color:#675bd2 !important; font-size:9px !important; font-weight:700; }
+.bot-avatar { width:42px; height:42px; }
