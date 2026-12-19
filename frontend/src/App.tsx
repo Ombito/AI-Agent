@@ -91,6 +91,13 @@ const marketplaceBotStyles = [
   { icon: Workflow, color: "rose" }
 ];
 
+
+const [conversationId,setConversationId]=useState<string>();
+const [busy,setBusy]=useState(false);
+const [loadingHistory,setLoadingHistory]=useState(false);
+const [error,setError]=useState("");
+
+
 const marketplaceBots: MarketplaceBot[] = [
   {
     id: "customer-support",
@@ -375,9 +382,22 @@ function useDemoData(){
       for(const old of previous){if(!newIds.has(old.id))await api.deleteBot(old.id);}
       for(const item of next){
         const old=previous.find(x=>x.id===item.id);
-        const payload={id:item.id,name:item.name,description:item.description,instructions:item.instructions,language:item.language,status:item.status,welcome:item.welcome||""};
-        if(!old)await api.createBot(payload as any);
-        else if(JSON.stringify(old)!==JSON.stringify(item))await api.updateBot(item.id,payload);
+        const payload: Partial<BotRecord> = {
+            id: item.id,
+            name: item.name,
+            description: item.description,
+            instructions: item.instructions,
+            language: item.language,
+            status: item.status as BotRecord["status"],
+            welcome: item.welcome || "",
+            };
+          if(!old)await api.createBot(payload as any);
+        else if (JSON.stringify(old) !== JSON.stringify(item)) {
+          await api.updateBot(item.id, {
+            ...payload,
+            status: item.status as BotRecord["status"],
+          });
+        }
       }
       const persisted=await api.bots();
       setBotsState(persisted);
@@ -507,33 +527,150 @@ function Billing({data}:{data:ReturnType<typeof useDemoData>}){
  const plans=[{name:"Free",price:"$0",desc:"Explore the basics",features:["1 chatbot","100 messages / month","Web preview"]},{name:"Starter",price:"$19",desc:"For growing projects",features:["3 chatbots","2,000 messages / month","Knowledge base","Basic analytics"]},{name:"Pro",price:"$49",desc:"For teams scaling support",features:["10 chatbots","10,000 messages / month","Messaging integrations","Advanced analytics"]},{name:"Business",price:"$99",desc:"For established businesses",features:["Unlimited chatbots","Higher message limits","Team workspace","Priority support"]}];
  return <Shell><section className="page"><PageHead eyebrow="BILLING" title="Plans & subscription" description="Choose the plan that fits your chatbot needs." action={<span className="count-pill"><CreditCard size={14}/> Subscription overview</span>}/><div className="billing-current panel"><div className="current-plan-icon"><Wallet/></div><div className="current-plan-copy"><small>CURRENT PLAN</small><h2>{data.plan} <span className="status draft">Preview</span></h2><p>Your selected plan is stored in your workspace. Payment processing is not configured.</p></div><div className="usage-block"><div><span>Monthly message usage</span><b>—</b></div><div className="usage-track"><i/></div><small>Message usage tracking is not enabled</small></div></div><div className="section-row"><div><h2>Choose your plan</h2><p className="muted">Pricing is a starting point for the product preview.</p></div><span className="count-pill">Monthly billing</span></div><div className="plans-grid">{plans.map(p=><article className={`plan-card ${data.plan===p.name?"selected-plan":""}`} key={p.name}>{p.name==="Pro"&&<span className="popular-label">POPULAR</span>}<h3>{p.name}</h3><p>{p.desc}</p><div className="plan-price">{p.price}<small>/ month</small></div><ul>{p.features.map(f=><li key={f}><Check size={14}/>{f}</li>)}</ul><button className={data.plan===p.name?"secondary full":"primary full"} onClick={()=>data.setPlan(p.name)}>{data.plan===p.name?"Current selection":"Select plan"}</button></article>)}</div><div className="billing-footnote"><ShieldCheck size={16}/><p><b>Payments are not enabled yet.</b> Selecting a plan updates the stored subscription record. Checkout, invoices and payment-provider integration are not enabled.</p></div></section></Shell>;
 }
+
 function BotTest({data}:{data:ReturnType<typeof useDemoData>}){
- const {id=""}=useParams();const bot=data.bots.find(b=>b.id===id);
- const [messages,setMessages]=useState<ChatMessage[]>([]);const [input,setInput]=useState("");
- const [conversationId,setConversationId]=useState<string>();const [busy,setBusy]=useState(false);const [loadingHistory,setLoadingHistory]=useState(false);const [error,setError]=useState("");
- useEffect(()=>{
-  let active=true;
-  setMessages([]);setConversationId(undefined);setError("");
-  if(!bot?.id)return;
-  setLoadingHistory(true);
-  api.conversations().then(async conversations=>{
-   const previous=conversations.filter(c=>c.bot_id===bot.id&&c.channel==="WEB_CHAT").sort((a,b)=>new Date(b.updated_at).getTime()-new Date(a.updated_at).getTime())[0];
-   if(!previous)return;
-   const detail=await api.conversation(previous.id);
-   if(!active)return;
-   setConversationId(detail.id);
-   setMessages(detail.messages.filter(m=>m.role==="USER"||m.role==="ASSISTANT").map(m=>({role:m.role==="USER"?"user":"assistant",content:m.content})));
-  }).catch(()=>{
-   // A history lookup should not prevent a new preview conversation from starting.
-  }).finally(()=>{if(active)setLoadingHistory(false);});
-  return ()=>{active=false;};
- },[bot?.id]);
- async function send(e:FormEvent){e.preventDefault();const q=input.trim();if(!q||busy||!bot)return;setInput("");setError("");setMessages(m=>[...m,{role:"user",content:q}]);setBusy(true);
-  try{const result=await api.testBot(bot.id,q,conversationId);setConversationId(result.conversation_id);setMessages(m=>[...m,{role:"assistant",content:result.assistant_message.content}]);}
-  catch(err){setError(err instanceof Error?err.message:"Unable to get an AI response");}
-  finally{setBusy(false);}
- }
- return <Shell><section className="page"><Link className="back" to="/"><ArrowLeft size={15}/> Back to overview</Link><PageHead eyebrow="CHATBOT PLAYGROUND" title={bot?.name||"Chatbot not found"} description="Test your saved assistant using its instructions and knowledge base."/><div className="test-chat panel"><div className="chat-head"><div className="bot-icon"><Bot/></div><div><b>{bot?.name||"Assistant"}</b><small>Live AI preview · Messages saved to PostgreSQL</small></div></div><div className="messages">{!messages.length&&<div className="welcome"><Sparkles/><b>{bot?.welcome||"Hello! How can I help you today?"}</b><p className="muted">{loadingHistory?"Loading your previous test conversation…":"Send a message to start a real AI-powered test conversation."}</p></div>}{messages.map((m,i)=><div key={i} className={`bubble ${m.role}`}>{m.content}</div>)}{busy&&<div className="bubble assistant">Thinking…</div>}</div>{error&&<div className="callout"><ShieldCheck size={17}/><div><b>Unable to get a response</b><p>{error}</p></div></div>}<form className="composer" onSubmit={send}><input value={input} onChange={e=>setInput(e.target.value)} placeholder="Ask your chatbot something..." disabled={busy||loadingHistory||!bot}/><button className="primary" disabled={!input.trim()||busy||loadingHistory||!bot}><Send size={16}/></button></form></div></section></Shell>;
+  const {id=""}=useParams();
+  const bot=data.bots.find(b=>b.id===id);
+
+  const [messages,setMessages]=useState<ChatMessage[]>([]);
+  const [input,setInput]=useState("");
+  const [conversationId,setConversationId]=useState<string>();
+  const [loadingHistory,setLoadingHistory]=useState(false);
+
+  useEffect(()=>{
+    let active=true;
+
+    setMessages([]);
+    setConversationId(undefined);
+
+    if(!bot?.id)return;
+
+    setLoadingHistory(true);
+
+    api.conversations()
+      .then(async conversations=>{
+        const previous=conversations
+          .filter(c=>c.bot_id===bot.id&&c.channel==="WEB_CHAT")
+          .sort((a,b)=>
+            new Date(b.updated_at).getTime()-
+            new Date(a.updated_at).getTime()
+          )[0];
+
+        if(!previous)return;
+
+        const detail=await api.conversation(previous.id);
+
+        if(!active)return;
+
+        setConversationId(detail.id);
+
+        setMessages(
+          detail.messages
+            .filter(m=>m.role==="USER"||m.role==="ASSISTANT")
+            .map(m=>({
+              role:m.role==="USER"?"user":"assistant",
+              content:m.content
+            }))
+        );
+      })
+      .catch(()=>{
+        // Allow a new preview if conversation history cannot be loaded.
+      })
+      .finally(()=>{
+        if(active)setLoadingHistory(false);
+      });
+
+    return ()=>{
+      active=false;
+    };
+  },[bot?.id]);
+
+  function send(e:FormEvent){
+    e.preventDefault();
+
+    if(!input.trim())return;
+
+    const q=input.trim();
+
+    setMessages(m=>[
+      ...m,
+      {role:"user",content:q},
+      {
+        role:"assistant",
+        content:"This is a frontend preview. Your AI response engine will work after connecting the backend."
+      }
+    ]);
+
+    setInput("");
+  }
+
+  return (
+    <Shell>
+      <section className="page">
+        <Link className="back" to="/">
+          <ArrowLeft size={15}/> Back to overview
+        </Link>
+
+        <PageHead
+          eyebrow="CHATBOT PREVIEW"
+          title={bot?.name||"Chatbot not found"}
+          description="Try a sample conversation with your assistant."
+        />
+
+        <div className="test-chat panel">
+          <div className="chat-head">
+            <div className="bot-icon"><Bot/></div>
+            <div>
+              <b>{bot?.name||"Assistant"}</b>
+              <small>Private preview · Demo mode</small>
+            </div>
+          </div>
+
+          <div className="messages">
+            {loadingHistory&&!messages.length&&(
+              <div className="welcome">
+                <p className="muted">
+                  Loading your previous test conversation...
+                </p>
+              </div>
+            )}
+
+            {!loadingHistory&&!messages.length&&(
+              <div className="welcome">
+                <Sparkles/>
+                <b>{bot?.welcome||"Hello! How can I help you today?"}</b>
+                <p className="muted">
+                  Send a message to preview the chat interface.
+                </p>
+              </div>
+            )}
+
+            {messages.map((m,i)=>(
+              <div key={i} className={`bubble ${m.role}`}>
+                {m.content}
+              </div>
+            ))}
+          </div>
+
+          <form className="composer" onSubmit={send}>
+            <input
+              value={input}
+              onChange={e=>setInput(e.target.value)}
+              placeholder="Write a message..."
+              disabled={loadingHistory||!bot}
+            />
+
+            <button
+              className="primary"
+              disabled={!input.trim()||loadingHistory||!bot}
+            >
+              <Send size={16}/>
+            </button>
+          </form>
+        </div>
+      </section>
+    </Shell>
+  );
 }
 
 
