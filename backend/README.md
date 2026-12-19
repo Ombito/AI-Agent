@@ -11,7 +11,6 @@ Install:
 - VS Code (optional)
 
 Check Python:
-
 ```bash
 python --version
 ```
@@ -78,6 +77,15 @@ cp .env.example .env
 
 Open `.env` and replace the database password and JWT secret:
 
+```env
+DATABASE_URL=postgresql+psycopg://postgres:YOUR_PASSWORD@localhost:5432/RobotBox
+JWT_SECRET=use-a-long-random-secret-with-at-least-32-characters
+JWT_ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=1440
+CLIENT_ORIGIN=http://localhost:5173
+```
+
+Use your actual PostgreSQL username/password. If the password contains special URL characters such as `@`, `:`, `/` or `#`, URL-encode them before putting them in the URL. Never commit `.env` to Git.
 
 ## 6. Start the backend
 
