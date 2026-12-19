@@ -1,4 +1,4 @@
-# AgentFlow Python backend
+# RobotBox Python backend
 
 This backend uses **Python + FastAPI + SQLAlchemy + PostgreSQL**. It is designed to replace the React frontend's demo/localStorage data with persistent API data.
 
@@ -22,17 +22,17 @@ Check PostgreSQL is running. During installation, note the database username and
 Open pgAdmin:
 1. Connect to your local PostgreSQL server.
 2. Right-click **Databases** → **Create** → **Database**.
-3. Enter `agentflow` as the database name.
+3. Enter `RobotBox` as the database name.
 4. Save.
 
 Or use the SQL tool:
 ```sql
-CREATE DATABASE agentflow;
+CREATE DATABASE RobotBox;
 ```
 
 ## 3. Open this project in VS Code
 
-Extract the ZIP file, open the `agentflow-python-backend` folder in VS Code, then open its integrated terminal.
+Extract the ZIP file, open the `RobotBox-python-backend` folder in VS Code, then open its integrated terminal.
 
 Create a virtual environment:
 
@@ -78,7 +78,7 @@ cp .env.example .env
 Open `.env` and replace the database password and JWT secret:
 
 ```env
-DATABASE_URL=postgresql+psycopg://postgres:YOUR_PASSWORD@localhost:5432/agentflow
+DATABASE_URL=postgresql+psycopg://postgres:YOUR_PASSWORD@localhost:5432/RobotBox
 JWT_SECRET=use-a-long-random-secret-with-at-least-32-characters
 JWT_ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=1440
@@ -111,7 +111,7 @@ On first startup, this starter creates the tables automatically. For a productio
 3. Click **Try it out** and submit:
 ```json
 {
-  "name": "AgentFlow Admin",
+  "name": "RobotBox Admin",
   "email": "admin@example.com",
   "password": "StrongPassword123!"
 }
@@ -188,7 +188,7 @@ Add a message:
 
 Save channel display metadata:
 ```json
-{"connected":false,"display_name":"AgentFlow Discord server","external_account_id":"provider-account-id"}
+{"connected":false,"display_name":"RobotBox Discord server","external_account_id":"provider-account-id"}
 ```
 
 Choose plan:
