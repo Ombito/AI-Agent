@@ -43,7 +43,6 @@ export const api = {
   deleteKnowledge:(id:string)=>request(`/knowledge/${id}`,json("DELETE")),
   conversations:()=>request<ConversationRecord[]>("/conversations"),
   conversation:(id:string)=>request<ConversationDetail>(`/conversations/${id}`),
-  testBot:(botId:string,message:string,conversationId?:string)=>request<{conversation_id:string;user_message:MessageRecord;assistant_message:MessageRecord}>(`/bots/${botId}/test-chat`,json("POST",{message,...(conversationId?{conversation_id:conversationId}:{})})),
   updateConversation:(id:string,status:string)=>request(`/conversations/${id}`,json("PATCH",{status})),
   addMessage:(id:string,role:string,content:string)=>request<MessageRecord>(`/conversations/${id}/messages`,json("POST",{role,content})),
   channels:()=>request<ChannelRecord[]>("/channels"),
