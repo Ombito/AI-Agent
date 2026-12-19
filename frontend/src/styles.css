@@ -614,3 +614,50 @@ textarea { resize: vertical; line-height: 1.7; }
 .analytics-activity-summary>div span{font-size:13px;color:var(--muted,#737987)}
 .analytics-activity-summary>p{grid-column:1/-1;font-size:13px;margin:0}
 @media(max-width:640px){.analytics-activity-summary{grid-template-columns:1fr}}
+
+
+.marketplace-section-heading { display:flex; align-items:end; justify-content:space-between; margin:28px 0 12px; }
+.marketplace-section-heading h2 { margin:4px 0 3px; color:#252b45; font:800 19px "Manrope",sans-serif; }
+.marketplace-section-heading p { margin:0; font-size:11px; }
+.marketplace-featured-grid { margin-bottom:8px; }
+.marketplace-card-badges { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px; }
+.marketplace-badge { display:inline-flex; align-items:center; gap:4px; padding:4px 7px; border-radius:20px; font-size:8px; font-weight:800; }
+.marketplace-badge.featured { color:#7253c8; background:#f1edff; }
+.marketplace-badge.trending { color:#b66a27; background:#fff3e6; }
+.marketplace-price { display:inline-flex; align-items:center; gap:5px; font-size:9px; font-weight:800; }
+.marketplace-price.free { color:#25845e; }
+.marketplace-price.premium { color:#7253c8; }
+.marketplace-card-bottom button { display:inline-flex; align-items:center; gap:5px; }
+
+
+/* Marketplace character artwork and database-backed bot tiles */
+.marketplace-bot-image { width: 68px; height: 68px; object-fit: cover; border-radius: 17px; border: 1px solid #e9eaf2; box-shadow: 0 5px 14px rgba(31,39,73,.10); background: #f4f5fb; }
+.marketplace-compute { color: #81889a; font-size: 9px; text-transform: capitalize; }
+.overview-bot-image { width: 42px; height: 42px; object-fit: cover; border-radius: 13px; border: 1px solid #e9eaf2; }
+.knowledge-upload { display: grid; gap: 10px; margin-top: 20px; padding-top: 18px; border-top: 1px solid #eceef4; }
+.knowledge-upload input[type="file"] { display: block; width: 100%; margin-top: 8px; padding: 10px; border: 1px dashed #cfd3e1; border-radius: 9px; background: #fafbff; font-size: 11px; }
+.knowledge-upload .secondary { justify-self: start; display: inline-flex; align-items: center; gap: 7px; }
+.selected-upload { display: flex; align-items: center; gap: 7px; margin: 0; color: #5d6680; font-size: 11px; overflow-wrap: anywhere; }
+.marketplace-card { min-height: 245px; }
+@media (max-width: 640px) { .marketplace-bot-image { width: 58px; height: 58px; } }
+
+/* Bot identity in Playground and Conversations */
+.playground-bot-picker { display:flex; align-items:center; gap:14px; margin-bottom:12px; }
+.playground-bot-picker label { flex:1; min-width:0; margin:0; }
+.playground-bot-image { width:58px; height:58px; flex:0 0 58px; display:grid; place-items:center; overflow:hidden; border-radius:14px; color:#675bd2; background:#f0efff; }
+.playground-bot-image img, .conversation-avatar img { width:100%; height:100%; object-fit:cover; display:block; }
+.chat-bot-image { width:46px; height:46px; flex-basis:46px; border-radius:12px; }
+.conversation-avatar img { border-radius:50%; }
+.conversation-bot-name { margin:3px 0 6px !important; color:#675bd2 !important; font-size:9px !important; font-weight:700; }
+.bot-avatar { width:42px; height:42px; }
+
+
+/* Bot creation image picker */
+.bot-create-form { display:block; }
+.bot-create-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 88px; gap:12px; align-items:end; }
+.bot-create-fields label { display:flex; flex-direction:column; gap:7px; color:#42445a; font-size:13px; font-weight:600; }
+.bot-create-fields input,.bot-create-fields select { width:100%; min-width:0; }
+.bot-image-choice-preview { display:flex; flex-direction:column; align-items:center; gap:5px; color:#77798d; font-size:10px; text-align:center; }
+.bot-image-choice-preview img { width:64px; height:64px; object-fit:cover; border-radius:14px; border:1px solid #e5e6ef; }
+.bot-create-actions { display:flex; gap:9px; margin-top:12px; }
+@media (max-width:700px) { .bot-create-fields { grid-template-columns:1fr 1fr; } .bot-image-choice-preview { grid-column:1/-1; flex-direction:row; justify-content:flex-start; } }

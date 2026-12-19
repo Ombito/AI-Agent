@@ -1,8 +1,9 @@
 const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 export type User = { id: string; name: string; email: string; created_at: string };
-export type BotRecord = { id:string; name:string; description:string; instructions:string; language:string; status:"Draft"|"Active"|"Paused"; welcome:string; created_at?:string; updated_at?:string };
-export type KnowledgeRecord = { id:string; title:string; content:string; created_at?:string; updated_at?:string };
+export type BotRecord = { id:string; name:string; description:string; instructions:string; language:string; status:"Draft"|"Active"|"Paused"; welcome:string; marketplace_template_id?:string|null; marketplace_image_url?:string|null; created_at?:string; updated_at?:string };
+export type MarketplaceBotRecord = { id:string; name:string; category:string; description:string; instructions:string; welcome:string; pricing_tier:"free"|"paid"|"premium"; price_label:string; icon_key:string; icon_color:string; image_url:string; price_amount:number; currency:string; billing_period:string; compute_class:string; usage_price_per_1k:number; featured:boolean; trending:boolean; installs_count:number; installed:boolean };
+export type KnowledgeRecord = { id:string; title:string; content:string; file_name?:string|null; mime_type?:string|null; created_at?:string; updated_at?:string };
 export type ConversationRecord = { id:string; bot_id:string|null; customer_name:string; channel:"WEB_CHAT"|"WHATSAPP"|"TELEGRAM"|"DISCORD"; status:string; created_at:string; updated_at:string };
 export type MessageRecord = { id:string; role:"USER"|"ASSISTANT"|"SYSTEM"|"AGENT"; content:string; created_at:string };
 export type ConversationDetail = ConversationRecord & { messages:MessageRecord[] };
@@ -15,7 +16,7 @@ export const token = {
 };
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
-  if (options.body) headers.set("Content-Type", "application/json");
+  if (options.body && !(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
   const t = token.get();
   if (t) headers.set("Authorization", `Bearer ${t}`);
   const res = await fetch(`${API}/api/v1${path}`, { ...options, headers });
@@ -34,10 +35,13 @@ export const api = {
   me:()=>request<User>("/auth/me"),
   databaseCheck:()=>request<{database:string;schema:string;users_table_count:number;authenticated_user_exists:boolean;authenticated_email:string}>("/auth/database-check"),
   bots:()=>request<BotRecord[]>("/bots"),
+  marketplace:()=>request<MarketplaceBotRecord[]>("/bots/marketplace"),
+  installMarketplaceBot:(templateId:string)=>request<BotRecord>(`/bots/marketplace/${templateId}/install`,json("POST")),
   createBot:(body:BotRecord)=>request<BotRecord>("/bots",json("POST",body)),
   updateBot:(id:string,body:Partial<BotRecord>)=>request<BotRecord>(`/bots/${id}`,json("PATCH",body)),
   deleteBot:(id:string)=>request(`/bots/${id}`,json("DELETE")),
   knowledge:()=>request<KnowledgeRecord[]>("/knowledge"),
+  uploadKnowledge:(title:string,file:File)=>{const body=new FormData();body.append("title",title);body.append("file",file);return request<KnowledgeRecord>("/knowledge/upload",{method:"POST",body});},
   createKnowledge:(body:KnowledgeRecord)=>request<KnowledgeRecord>("/knowledge",json("POST",body)),
   updateKnowledge:(id:string,body:Partial<KnowledgeRecord>)=>request<KnowledgeRecord>(`/knowledge/${id}`,json("PATCH",body)),
   deleteKnowledge:(id:string)=>request(`/knowledge/${id}`,json("DELETE")),

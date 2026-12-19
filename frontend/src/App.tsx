@@ -14,6 +14,7 @@ import {
   CreditCard,
   ExternalLink,
   FileText,
+  FileImage,
   Headphones,
   LayoutDashboard,
   Mail,
@@ -48,48 +49,26 @@ import {
   Receipt,
   Calculator,
   Workflow,
-  Gamepad2
+  Gamepad2,
+  Upload
 } from "lucide-react";
 import "./styles.css";
-import { api, token, BotRecord, KnowledgeRecord, ConversationRecord, ConversationDetail, ChannelRecord, User } from "./api";
+import { api, token, BotRecord, MarketplaceBotRecord, KnowledgeRecord, ConversationRecord, ConversationDetail, ChannelRecord, User } from "./api";
 
-type BotItem = { id:string; name:string; description:string; instructions:string; language:string; status:string; welcome?:string };
-type KnowledgeItem = { id:string; title:string; content:string; updated:string };
+type BotItem = { id:string; name:string; description:string; instructions:string; language:string; status:"Draft"|"Active"|"Paused"; welcome?:string; marketplace_template_id?:string|null; marketplace_image_url?:string|null };
+type KnowledgeItem = { id:string; title:string; content:string; updated:string; file_name?:string|null; mime_type?:string|null };
 type ChatMessage = { role:"user"|"assistant"; content:string };
-type Conversation = { id:string; name:string; channel:string; date:string; status:string; preview:string; messages:ChatMessage[] };
-type MarketplaceBot = { id:string; name:string; category:string; description:string; instructions:string; welcome:string; };
-const marketplaceBotStyles = [
-  { icon: Headphones, color: "violet" },
-  { icon: MessageCircleQuestion, color: "blue" },
-  { icon: ShieldQuestion, color: "cyan" },
-  { icon: MessagesSquare, color: "rose" },
-  { icon: CalendarDays, color: "orange" },
-  { icon: Target, color: "indigo" },
-  { icon: UserRound, color: "green" },
-  { icon: BriefcaseBusiness, color: "amber" },
-  { icon: ShieldCheck, color: "teal" },
-  { icon: Mail, color: "pink" },
-  { icon: PenTool, color: "purple" },
-  { icon: Megaphone, color: "orange" },
-  { icon: Mail, color: "blue" },
-  { icon: Search, color: "cyan" },
-  { icon: Sparkles, color: "fuchsia" },
-  { icon: ShoppingBag, color: "rose" },
-  { icon: Truck, color: "blue" },
-  { icon: PackageCheck, color: "green" },
-  { icon: RefreshCcw, color: "orange" },
-  { icon: ShoppingCart, color: "violet" },
-  { icon: BriefcaseBusiness, color: "indigo" },
-  { icon: CalendarDays, color: "cyan" },
-  { icon: Users, color: "pink" },
-  { icon: UserRound, color: "teal" },
-  { icon: FileText, color: "purple" },
-  { icon: Receipt, color: "orange" },
-  { icon: Wallet, color: "green" },
-  { icon: Calculator, color: "blue" },
-  { icon: Activity, color: "violet" },
-  { icon: Workflow, color: "rose" }
-];
+type Conversation = { id:string; botId:string|null; name:string; channel:string; date:string; status:string; preview:string; messages:ChatMessage[] };
+const marketplaceIcons:Record<string,React.ElementType> = {
+  headphones:Headphones, "message-circle-question":MessageCircleQuestion, "shield-question":ShieldQuestion,
+  "messages-square":MessagesSquare, "calendar-days":CalendarDays, target:Target,
+  "user-round":UserRound, "briefcase-business":BriefcaseBusiness, "shield-check":ShieldCheck,
+  mail:Mail, "pen-tool":PenTool, megaphone:Megaphone, search:Search, sparkles:Sparkles,
+  "shopping-bag":ShoppingBag, truck:Truck, "package-check":PackageCheck,
+  "refresh-ccw":RefreshCcw, "shopping-cart":ShoppingCart, users:Users,
+  "file-text":FileText, receipt:Receipt, wallet:Wallet, calculator:Calculator,
+  activity:Activity, workflow:Workflow, bot:Bot
+};
 
 const marketplaceBots: MarketplaceBot[] = [
   {
@@ -344,6 +323,7 @@ function useDemoData(){
   const [conversations,setConversations]=useState<Conversation[]>([]);
   const [connections,setConnectionsState]=useState<Record<string,{connected:boolean;value:string;id:string;botId:string;webhookUrl:string}>>({whatsapp:{connected:false,value:"",id:"",botId:"",webhookUrl:""},telegram:{connected:false,value:"",id:"",botId:"",webhookUrl:""},discord:{connected:false,value:"",id:"",botId:"",webhookUrl:""}});
   const [plan,setPlanState]=useState<string>("Starter");
+  const [subscriptionStatus,setSubscriptionStatus]=useState<string>("Preview");
   const [user,setUser]=useState<User|null>(null);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
@@ -358,10 +338,10 @@ function useDemoData(){
         if(!live)return;
         setUser(u);setBotsState(b);
         setKnowledgeState(k.map(x=>({...x,updated:new Date(x.updated_at||x.created_at||Date.now()).toLocaleDateString()})));
-        setConversations(c.map(x=>({id:x.id,name:x.customer_name,channel:x.channel.replace("_"," "),date:new Date(x.updated_at).toLocaleString(),status:x.status,preview:"Open conversation",messages:[]})));
+        setConversations(c.map(x=>({id:x.id,botId:x.bot_id,name:x.customer_name,channel:x.channel.replace("_"," "),date:new Date(x.updated_at).toLocaleString(),status:x.status,preview:"Open conversation",messages:[]})));
         const mapped:any={whatsapp:{connected:false,value:"",id:"",botId:"",webhookUrl:""},telegram:{connected:false,value:"",id:"",botId:"",webhookUrl:""},discord:{connected:false,value:"",id:"",botId:"",webhookUrl:""}};
         ch.forEach((x:ChannelRecord)=>{const key=x.provider.toLowerCase();mapped[key]={connected:x.connected,value:x.display_name||x.external_account_id||"",id:x.id,botId:x.bot_id||"",webhookUrl:x.webhook_url||""};});
-        setConnectionsState(mapped);setPlanState(sub?.plan||"Starter");setOverview(stats);
+        setConnectionsState(mapped);setPlanState(sub?.plan||"Starter");setSubscriptionStatus(sub?.status||"Preview");setOverview(stats);
       }).catch(e=>{if(live)setError(e.message);})
       .finally(()=>{if(live)setLoading(false);});
     return ()=>{live=false;};
@@ -375,22 +355,9 @@ function useDemoData(){
       for(const old of previous){if(!newIds.has(old.id))await api.deleteBot(old.id);}
       for(const item of next){
         const old=previous.find(x=>x.id===item.id);
-        const payload: Partial<BotRecord> = {
-            id: item.id,
-            name: item.name,
-            description: item.description,
-            instructions: item.instructions,
-            language: item.language,
-            status: item.status as BotRecord["status"],
-            welcome: item.welcome || "",
-            };
-          if(!old)await api.createBot(payload as any);
-        else if (JSON.stringify(old) !== JSON.stringify(item)) {
-          await api.updateBot(item.id, {
-            ...payload,
-            status: item.status as BotRecord["status"],
-          });
-        }
+        const payload:Partial<BotRecord>={id:item.id,name:item.name,description:item.description,instructions:item.instructions,language:item.language,status:item.status as BotRecord["status"],welcome:item.welcome||"",marketplace_image_url:item.marketplace_image_url||null};
+        if(!old)await api.createBot(payload as any);
+        else if(JSON.stringify(old)!==JSON.stringify(item))await api.updateBot(item.id,payload);
       }
       const persisted=await api.bots();
       setBotsState(persisted);
@@ -399,6 +366,11 @@ function useDemoData(){
       try{setBotsState(await api.bots());}catch{}
     });
   };
+  const addPersistedBot = (bot:BotRecord)=>{setBotsState(current=>current.some(item=>item.id===bot.id)?current:[...current,bot]);};
+  const refreshBots=async()=>{const [rows,stats]=await Promise.all([api.bots(),api.overview()]);setBotsState(rows);setOverview(stats);return rows;};
+  const refreshConversations=async()=>{const [rows,stats]=await Promise.all([api.conversations(),api.overview()]);setConversations(rows.map(x=>({id:x.id,botId:x.bot_id,name:x.customer_name,channel:x.channel.replace("_"," "),date:new Date(x.updated_at).toLocaleString(),status:x.status,preview:"Open conversation",messages:[]})));setOverview(stats);return rows;};
+  const refreshKnowledge=async()=>{const rows=await api.knowledge();setKnowledgeState(rows.map(x=>({...x,updated:new Date(x.updated_at||x.created_at||Date.now()).toLocaleDateString()})));return rows;};
+
   const setKnowledge = (action:React.SetStateAction<KnowledgeItem[]>)=>{
     const next=typeof action==="function"?(action as (v:KnowledgeItem[])=>KnowledgeItem[])(knowledge):action;
     const oldIds=new Set(knowledge.map(x=>x.id)),newIds=new Set(next.map(x=>x.id));
@@ -422,12 +394,12 @@ function useDemoData(){
     setConnectionsState(mapped);
   };
   const setPlan=(value:string)=>{setPlanState(value);api.updatePlan(value).catch(e=>setError(e.message));};
-  return {bots,setBots,knowledge,setKnowledge,conversations,setConversations,connections,setConnections,refreshChannels,plan,setPlan,user,loading,error,overview,conversationDetails,setConversationDetails};
+  return {bots,setBots,addPersistedBot,refreshBots,knowledge,setKnowledge,refreshKnowledge,conversations,setConversations,refreshConversations,connections,setConnections,refreshChannels,plan,setPlan,subscriptionStatus,user,loading,error,overview,conversationDetails,setConversationDetails};
 }
 
 function Shell({children}:{children:React.ReactNode}){
   const [mobileOpen,setMobileOpen]=useState(false);
-  const links=[{to:"/",label:"Overview",icon:LayoutDashboard},{to:"/marketplace",label:"Bot Marketplace",icon:Bot},{to:"/conversations",label:"Conversations",icon:MessageSquare},{to:"/knowledge",label:"Knowledge base",icon:BookOpen},{to:"/analytics",label:"Analytics",icon:Activity}];
+  const links=[{to:"/",label:"Overview",icon:LayoutDashboard},{to:"/marketplace",label:"Bot Marketplace",icon:Bot},{to:"/playground",label:"AI Playground",icon:Sparkles},{to:"/conversations",label:"Conversations",icon:MessageSquare},{to:"/knowledge",label:"Knowledge base",icon:BookOpen},{to:"/analytics",label:"Analytics",icon:Activity}];
   return <div className="shell">{mobileOpen&&<button className="sidebar-backdrop" aria-label="Close navigation menu" onClick={()=>setMobileOpen(false)}/>}<aside className={`sidebar ${mobileOpen?"mobile-open":""}`}><Link to="/" className="logo" aria-label="RobotBox home" onClick={()=>setMobileOpen(false)}><span className="brand"><Sparkles size={17}/></span> RobotBox</Link><small>WORKSPACE</small>{links.map(item=><NavLink key={item.to} end={item.to==="/"} to={item.to} onClick={()=>setMobileOpen(false)}><item.icon/>{item.label}</NavLink>)}<small className="side-label">CHANNELS</small><NavLink to="/channels/whatsapp" onClick={()=>setMobileOpen(false)}><MessageCircle/>WhatsApp</NavLink><NavLink to="/channels/telegram" onClick={()=>setMobileOpen(false)}><Send/>Telegram</NavLink><NavLink to="/channels/discord" onClick={()=>setMobileOpen(false)}><Gamepad2/>Discord</NavLink><small className="side-label">MANAGE</small><NavLink to="/settings" onClick={()=>setMobileOpen(false)}><Settings/>Bot settings</NavLink><NavLink to="/billing" onClick={()=>setMobileOpen(false)}><CreditCard/>Subscription</NavLink><div className="sidebar-bottom"><Link
     to="/help-center"
     className="help-card"
@@ -449,25 +421,28 @@ function Shell({children}:{children:React.ReactNode}){
 }
 function PageHead({eyebrow,title,description,action}:{eyebrow:string;title:string;description:string;action?:React.ReactNode}){return <div className="page-head"><div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p className="muted">{description}</p></div>{action}</div>;}
 function Dashboard({data}:{data:ReturnType<typeof useDemoData>}){
- const [newName,setNewName]=useState("New AI Assistant");const [showCreate,setShowCreate]=useState(false);const nav=useNavigate();
- function create(e:FormEvent){e.preventDefault();const bot:BotItem={id:crypto.randomUUID(),name:newName.trim()||"New AI Assistant",description:"Your AI chatbot",instructions:"Be helpful, accurate and concise.",language:"English",status:"Draft",welcome:"Hello! How can I help you today?"};data.setBots(b=>[...b,bot]);nav(`/settings?bot=${bot.id}`);}
+ const [newName,setNewName]=useState("New AI Assistant");const [newImage,setNewImage]=useState("/bots/personal-assistant.webp");const [showCreate,setShowCreate]=useState(false);const nav=useNavigate();
+ const botImageChoices=["customer-support","personal-assistant","sales-agent","content-writer","accounting-assistant","technical-support","appointment-assistant","social-media","business-analyst","hr-assistant","document-assistant","shopping-assistant","returns-assistant","lead-generator","meeting-assistant","seo-specialist","ad-copywriter","email-marketing","cart-recovery","order-tracker","expense-manager","invoice-assistant","operations-manager","recruitment-agent","real-estate-sales","product-recommender","insurance-advisor","faq-assistant","complaint-manager","follow-up-agent"];
+ async function create(e:FormEvent){e.preventDefault();try{const bot=await api.createBot({id:crypto.randomUUID(),name:newName.trim()||"New AI Assistant",description:"Your AI chatbot",instructions:"Be helpful, accurate and concise.",language:"English",status:"Draft",welcome:"Hello! How can I help you today?",marketplace_image_url:newImage});data.addPersistedBot(bot);nav(`/settings?bot=${bot.id}`);}catch(err){alert(err instanceof Error?err.message:"Could not create chatbot");}}
  const connected=Object.values(data.connections).filter((x:{connected:boolean})=>x.connected).length;
+ useEffect(()=>{let live=true;const refresh=()=>{if(live)data.refreshBots().catch(()=>{});};refresh();window.addEventListener("focus",refresh);return()=>{live=false;window.removeEventListener("focus",refresh);};},[]);
  return <Shell><section className="page"><PageHead eyebrow="OVERVIEW" title="Welcome to RobotBox" description="Your AI assistant workspace at a glance." action={<button className="primary" onClick={()=>setShowCreate(!showCreate)}><Plus size={16}/> Create chatbot</button>}/>
  <div className="welcome-banner"><div><span className="banner-tag"><Sparkles size={13}/> YOUR AI WORKSPACE</span><h2>Build better conversations.<br/>Automate the busywork.</h2><p>Set up your assistant, connect a channel and let it help your customers around the clock.</p><button className="banner-button" onClick={()=>nav("/settings")}>Configure your assistant <ArrowUpRight size={15}/></button></div><div className="banner-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="art-core"><Bot size={48}/></div><span className="float-chip chip-one"><MessageCircle size={15}/> Always on</span><span className="float-chip chip-two"><Zap size={15}/> AI powered</span></div></div>
  <div className="stats"><div className="stat-card"><div className="stat-top"><span>Chatbots</span><span className="stat-icon purple"><Bot/></span></div><b>{data.overview?.bot_count ?? data.bots.length}</b><small>{data.overview?.active_bots ?? data.bots.filter(b=>b.status==="Active").length} active in this workspace</small></div><div className="stat-card"><div className="stat-top"><span>Connected channels</span><span className="stat-icon green"><Activity/></span></div><b>{data.overview?.connected_channels ?? connected} <em>/ 3</em></b><small>WhatsApp, Telegram and Discord</small></div><div className="stat-card"><div className="stat-top"><span>Conversations</span><span className="stat-icon blue"><MessageSquare/></span></div><b>{data.overview?.conversation_count ?? data.conversations.length}</b><small>{data.overview?.open_conversations ?? data.conversations.filter(c=>c.status==="Open").length} currently open</small></div><div className="stat-card"><div className="stat-top"><span>Messages</span><span className="stat-icon orange"><MessageCircle/></span></div><b>{data.overview?.message_count ?? 0}</b><small>Saved in your PostgreSQL workspace</small></div></div>
- {showCreate&&<form className="inline-create" onSubmit={create}><input value={newName} onChange={e=>setNewName(e.target.value)} placeholder="Give your chatbot a name" autoFocus/><button className="primary">Create chatbot</button><button type="button" className="secondary" onClick={()=>setShowCreate(false)}>Cancel</button></form>}
+ {showCreate&&<form className="inline-create bot-create-form" onSubmit={create}><div className="bot-create-fields"><label>Assistant name<input value={newName} onChange={e=>setNewName(e.target.value)} placeholder="Give your chatbot a name" autoFocus/></label><label>Choose category<select value={newImage} onChange={e=>setNewImage(e.target.value)}>{botImageChoices.map(key=><option key={key} value={`/bots/${key}.webp`}>{key.replace(/-/g," ").replace(/\b\w/g,(c: string)=>c.toUpperCase())}</option>)}</select></label><div className="bot-image-choice-preview"><img src={newImage} alt="Selected bot character"/></div></div><div className="bot-create-actions"><button className="primary">Create chatbot</button><button type="button" className="secondary" onClick={()=>setShowCreate(false)}>Cancel</button></div></form>}
  <div className="section-row"><div><h2>Your chatbots</h2><p className="muted">Manage the assistants in your workspace.</p></div><button className="text-button" onClick={()=>nav("/settings")}>Manage settings <ArrowUpRight size={14}/></button></div>
- <div className="bot-grid">{data.bots.map(bot=><div className="bot-tile" key={bot.id}><div className="tile-head"><div className="bot-icon"><Bot/></div><span className={`status ${bot.status.toLowerCase()==="active"?"success":"draft"}`}>{bot.status}</span></div><h3>{bot.name}</h3><p>{bot.description||"No description added yet."}</p><div className="tile-foot"><span>{bot.language}</span><button onClick={()=>nav(`/settings?bot=${bot.id}`)}>Open settings <ArrowUpRight size={14}/></button></div></div>)}<button className="add-tile" onClick={()=>setShowCreate(true)}><span><Plus/></span><b>Create another chatbot</b><small>Set up a new AI assistant</small></button></div>
+ <div className="bot-grid">{data.bots.map(bot=><div className="bot-tile" key={bot.id}><div className="tile-head">{bot.marketplace_image_url?<img className="overview-bot-image" src={bot.marketplace_image_url} alt={`${bot.name} AI character`}/>:<div className="bot-icon"><Bot/></div>}<span className={`status ${bot.status.toLowerCase()==="active"?"success":"draft"}`}>{bot.status}</span></div><h3>{bot.name}</h3><p>{bot.description||"No description added yet."}</p><div className="tile-foot"><span>{bot.language}</span><button onClick={()=>nav(`/settings?bot=${bot.id}`)}>Open settings <ArrowUpRight size={14}/></button></div></div>)}<button className="add-tile" onClick={()=>setShowCreate(true)}><span><Plus/></span><b>Create another chatbot</b><small>Set up a new AI assistant</small></button></div>
  <div className="section-row"><div><h2>Get started</h2><p className="muted">A few steps to get your assistant ready.</p></div></div><div className="setup-grid"><button onClick={()=>nav("/settings")}><span className="step-icon"><Settings/></span><span><b>1. Configure your bot</b><small>Set its name, instructions and greeting.</small></span><ArrowUpRight/></button><button onClick={()=>nav("/knowledge")}><span className="step-icon"><BookOpen/></span><span><b>2. Add knowledge</b><small>Give your assistant useful information.</small></span><ArrowUpRight/></button><button onClick={()=>nav("/channels/whatsapp")}><span className="step-icon"><MessageCircle/></span><span><b>3. Connect a channel</b><small>Prepare WhatsApp, Telegram or Discord.</small></span><ArrowUpRight/></button></div>
  </section></Shell>;
 }
 function BotSettings({data}:{data:ReturnType<typeof useDemoData>}){
- const [searchParams]=useSearchParams();const [selected,setSelected]=useState(searchParams.get("bot")||data.bots[0]?.id||"");const bot=data.bots.find(b=>b.id===selected);const [saved,setSaved]=useState(false);
+ const [searchParams]=useSearchParams();const [selected,setSelected]=useState(searchParams.get("bot")||data.bots[0]?.id||"");const bot=data.bots.find(b=>b.id===selected);const [saved,setSaved]=useState(false);const [publishing,setPublishing]=useState(false);const [publishError,setPublishError]=useState("");
  useEffect(()=>{if(!selected&&data.bots[0])setSelected(data.bots[0].id);},[data.bots,selected]);
  function update<K extends keyof BotItem>(key:K,value:BotItem[K]){data.setBots(bs=>bs.map(b=>b.id===selected?{...b,[key]:value}:b));setSaved(false);}
  function submit(e:FormEvent){e.preventDefault();setSaved(true);}
+ async function publish(){if(!bot)return;setPublishing(true);setPublishError("");try{await api.updateBot(bot.id,{name:bot.name,description:bot.description,instructions:bot.instructions,language:bot.language,status:"Active",welcome:bot.welcome||""});await data.refreshBots();setSaved(false);}catch(err){setPublishError(err instanceof Error?err.message:"Unable to publish assistant");}finally{setPublishing(false);}}
  function remove(){if(!bot||!confirm(`Delete ${bot.name}?`))return;data.setBots(bs=>bs.filter(b=>b.id!==selected));setSelected(data.bots.find(b=>b.id!==selected)?.id||"");}
- return <Shell><section className="page"><PageHead eyebrow="CONFIGURATION" title="Bot settings" description="Shape your assistant's identity, tone and behavior."/>{data.bots.length===0?<div className="empty-state"><Bot/><h3>No chatbot yet</h3><p>Create a chatbot from the overview page to configure it here.</p></div>:<><div className="settings-select"><label>Choose chatbot<select value={selected} onChange={e=>setSelected(e.target.value)}>{data.bots.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label><span className="status draft">{bot?.status||"Draft"}</span></div>{bot&&<form className="settings-layout" onSubmit={submit}><div className="settings-main panel"><div className="panel-title"><div><h2>General information</h2><p>How your assistant appears to customers.</p></div><span className="soft-icon"><Bot/></span></div><label>Chatbot name<input value={bot.name} onChange={e=>update("name",e.target.value)} required/></label><label>Description<textarea rows={3} value={bot.description} onChange={e=>update("description",e.target.value)}/></label><label>Welcome message<textarea rows={3} value={bot.welcome||""} onChange={e=>update("welcome",e.target.value)}/><small>This is the first message shown when a conversation begins.</small></label><label>Language<select value={bot.language} onChange={e=>update("language",e.target.value)}><option>English</option><option>Swahili</option><option>French</option><option>Spanish</option><option>Arabic</option></select></label><div className="form-divider"/><div className="panel-title"><div><h2>AI instructions</h2><p>Tell your assistant how to respond and what it should prioritize.</p></div><span className="soft-icon"><Sparkles/></span></div><label>System instructions<textarea rows={8} value={bot.instructions} onChange={e=>update("instructions",e.target.value)} placeholder="You are a helpful customer support assistant..."/><small>Tip: Define the assistant's role, tone, boundaries and when to hand off to a human.</small></label><div className="form-actions"><button className="primary"><Check size={15}/> Save changes</button>{saved&&<span className="saved-note"><CheckCircle2 size={15}/> Saved to your workspace</span>}</div></div><aside className="settings-aside"><div className="panel"><h3>Assistant status</h3><p className="muted">Your chatbot is currently in preview mode.</p><div className="status-line"><span className="status draft">Draft</span><span className="muted">Not published</span></div><button type="button" className="secondary full" onClick={()=>alert("Publishing will be enabled after backend setup.")}>Publish assistant <ArrowUpRight size={14}/></button></div><div className="panel danger-panel"><h3>Danger zone</h3><p className="muted">Permanently remove this chatbot from this browser preview.</p><button type="button" className="danger-button" onClick={remove}><Trash2 size={14}/> Delete chatbot</button></div></aside></form>}</>}</section></Shell>;
+ return <Shell><section className="page"><PageHead eyebrow="CONFIGURATION" title="Bot settings" description="Shape your assistant's identity, tone and behavior."/>{data.bots.length===0?<div className="empty-state"><Bot/><h3>No chatbot yet</h3><p>Create a chatbot from the overview page to configure it here.</p></div>:<><div className="settings-select"><label>Choose chatbot<select value={selected} onChange={e=>setSelected(e.target.value)}>{data.bots.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label><span className={`status ${bot?.status==="Active"?"success":"draft"}`}>{bot?.status||"Draft"}</span></div>{bot&&<form className="settings-layout" onSubmit={submit}><div className="settings-main panel"><div className="panel-title"><div><h2>General information</h2><p>How your assistant appears to customers.</p></div><span className="soft-icon"><Bot/></span></div><label>Chatbot name<input value={bot.name} onChange={e=>update("name",e.target.value)} required/></label><label>Description<textarea rows={3} value={bot.description} onChange={e=>update("description",e.target.value)}/></label><label>Welcome message<textarea rows={3} value={bot.welcome||""} onChange={e=>update("welcome",e.target.value)}/><small>This is the first message shown when a conversation begins.</small></label><label>Language<select value={bot.language} onChange={e=>update("language",e.target.value)}><option>English</option><option>Swahili</option><option>French</option><option>Spanish</option><option>Arabic</option></select></label><div className="form-divider"/><div className="panel-title"><div><h2>AI instructions</h2><p>Tell your assistant how to respond and what it should prioritize.</p></div><span className="soft-icon"><Sparkles/></span></div><label>System instructions<textarea rows={8} value={bot.instructions} onChange={e=>update("instructions",e.target.value)} placeholder="You are a helpful customer support assistant..."/><small>Tip: Define the assistant's role, tone, boundaries and when to hand off to a human.</small></label><div className="form-actions"><button className="primary"><Check size={15}/> Save changes</button>{saved&&<span className="saved-note"><CheckCircle2 size={15}/> Saved to your workspace</span>}</div></div><aside className="settings-aside"><div className="panel"><h3>Assistant status</h3><p className="muted">{bot.status==="Active"?"Your chatbot is published and active.":"Your chatbot is currently in preview mode."}</p><div className="status-line"><span className={`status ${bot.status==="Active"?"success":"draft"}`}>{bot.status}</span><span className="muted">{bot.status==="Active"?"Published":"Not published"}</span></div>{publishError&&<p className="auth-error">{publishError}</p>}<button type="button" className="secondary full" onClick={publish} disabled={publishing||bot.status==="Active"}>{publishing?"Publishing…":bot.status==="Active"?"Assistant published":"Publish assistant"} <ArrowUpRight size={14}/></button><button type="button" className="text-button" onClick={()=>window.location.assign(`/bots/${bot.id}`)}>Test in AI Playground <ArrowUpRight size={14}/></button></div><div className="panel danger-panel"><h3>Danger zone</h3><p className="muted">Permanently remove this chatbot from your workspace.</p><button type="button" className="danger-button" onClick={remove}><Trash2 size={14}/> Delete chatbot</button></div></aside></form>}</>}</section></Shell>;
 }
 function ChannelPage({kind,data}:{kind:"whatsapp"|"telegram"|"discord";data:ReturnType<typeof useDemoData>}){
  const isWa=kind==="whatsapp";const isTelegram=kind==="telegram";const title=isWa?"WhatsApp":isTelegram?"Telegram":"Discord";
@@ -498,19 +473,20 @@ function ChannelPage({kind,data}:{kind:"whatsapp"|"telegram"|"discord";data:Retu
  <div className="form-divider"/><p className="muted">Webhook base URL</p><code>{import.meta.env.VITE_API_URL||"http://127.0.0.1:8000"}</code><p className="muted">For local development, use an HTTPS tunnel (for example, Cloudflare Tunnel or ngrok) and set the resulting URL as PUBLIC_BASE_URL in backend/.env.</p><a className="external-link" href={isWa?"https://developers.facebook.com/docs/whatsapp/cloud-api": "https://core.telegram.org/bots/api"} target="_blank" rel="noreferrer">Official {title} documentation <ExternalLink size={13}/></a></aside></div></section></Shell>;
 }
 function Knowledge({data}:{data:ReturnType<typeof useDemoData>}){
- const [title,setTitle]=useState("");const [content,setContent]=useState("");const [query,setQuery]=useState("");const [editing,setEditing]=useState<string|null>(null);
- const filtered=useMemo(()=>data.knowledge.filter(k=>(k.title+" "+k.content).toLowerCase().includes(query.toLowerCase())),[data.knowledge,query]);
+ const [title,setTitle]=useState("");const [content,setContent]=useState("");const [query,setQuery]=useState("");const [editing,setEditing]=useState<string|null>(null);const [selectedFile,setSelectedFile]=useState<File|null>(null);const [uploadBusy,setUploadBusy]=useState(false);const [uploadError,setUploadError]=useState("");
+ const filtered=useMemo(()=>data.knowledge.filter(k=>(k.title+" "+k.content+" "+(k.file_name||"")).toLowerCase().includes(query.toLowerCase())),[data.knowledge,query]);
  function submit(e:FormEvent){e.preventDefault();if(!title.trim()||!content.trim())return;if(editing)data.setKnowledge(ks=>ks.map(k=>k.id===editing?{...k,title,content,updated:"Just now"}:k));else data.setKnowledge(ks=>[{id:crypto.randomUUID(),title,content,updated:"Just now"},...ks]);setTitle("");setContent("");setEditing(null);}
+ async function upload(){if(!selectedFile||!title.trim())return;setUploadBusy(true);setUploadError("");try{await api.uploadKnowledge(title.trim(),selectedFile);await data.refreshKnowledge();setTitle("");setSelectedFile(null);}catch(err){setUploadError(err instanceof Error?err.message:"Upload failed");}finally{setUploadBusy(false);}}
  function edit(k:KnowledgeItem){setEditing(k.id);setTitle(k.title);setContent(k.content);window.scrollTo({top:0,behavior:"smooth"});}
- return <Shell><section className="page"><PageHead eyebrow="AI KNOWLEDGE" title="Knowledge base" description="Give your assistant trusted information to use when answering questions." action={<span className="count-pill"><FileText size={14}/>{data.knowledge.length} sources</span>}/><div className="knowledge-layout"><form className="panel knowledge-form" onSubmit={submit}><div className="panel-title"><div><h2>{editing?"Edit knowledge source":"Add knowledge"}</h2><p>Add text your chatbot can refer to.</p></div><span className="soft-icon"><Plus/></span></div><label>Source title<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="e.g. Returns policy" required/></label><label>Content<textarea rows={9} value={content} onChange={e=>setContent(e.target.value)} placeholder="Write or paste useful information for your assistant..." required/></label><div className="form-actions"><button className="primary" disabled={!title.trim()||!content.trim()}><Plus size={15}/>{editing?"Update source":"Add to knowledge base"}</button>{editing&&<button type="button" className="secondary" onClick={()=>{setEditing(null);setTitle("");setContent("");}}>Cancel</button>}</div><p className="fine-print"><ShieldCheck size={13}/> Text sources are saved in your PostgreSQL workspace. File uploads and website crawling are not enabled yet.</p></form><div className="knowledge-list"><div className="list-heading"><div><h2>Your sources</h2><p className="muted">Information available in this preview.</p></div><div className="search-box"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search sources"/></div></div>{filtered.length?filtered.map(k=><article className="knowledge-item" key={k.id}><div className="source-icon"><FileText/></div><div className="source-body"><h3>{k.title}</h3><p>{k.content}</p><small>Text source · Updated {k.updated}</small></div><div className="source-actions"><button className="icon-button" title="Edit" onClick={()=>edit(k)}><Settings size={15}/></button><button className="icon-button" title="Delete" onClick={()=>data.setKnowledge(ks=>ks.filter(x=>x.id!==k.id))}><Trash2 size={15}/></button></div></article>):<div className="empty-state"><BookOpen/><h3>No sources found</h3><p>Try another search or add a source.</p></div>}</div></div></section></Shell>;
+ return <Shell><section className="page"><PageHead eyebrow="AI KNOWLEDGE" title="Knowledge base" description="Give your assistant trusted information, documents and images to use when answering questions." action={<span className="count-pill"><FileText size={14}/>{data.knowledge.length} sources</span>}/><div className="knowledge-layout"><div className="panel knowledge-form"><div className="panel-title"><div><h2>{editing?"Edit knowledge source":"Add knowledge"}</h2><p>Add text or upload a document or image for your AI assistant.</p></div><span className="soft-icon"><Plus/></span></div><form onSubmit={submit}><label>Source title<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="e.g. Product catalogue or returns policy" required/></label><label>Text content<textarea rows={7} value={content} onChange={e=>setContent(e.target.value)} placeholder="Write or paste useful information for your assistant..."/></label><div className="form-actions"><button className="primary" disabled={!title.trim()||!content.trim()}><Plus size={15}/>{editing?"Update text source":"Save text source"}</button>{editing&&<button type="button" className="secondary" onClick={()=>{setEditing(null);setTitle("");setContent("");}}>Cancel</button>}</div></form><div className="knowledge-upload"><label>Upload a document or image<input type="file" accept=".pdf,.docx,.txt,.md,.csv,.png,.jpg,.jpeg,.webp,.gif" onChange={e=>setSelectedFile(e.target.files?.[0]||null)}/></label>{selectedFile&&<p className="selected-upload"><FileText size={14}/>{selectedFile.name} · {(selectedFile.size/1024/1024).toFixed(2)} MB</p>}<button type="button" className="secondary" onClick={upload} disabled={!selectedFile||!title.trim()||uploadBusy}><Upload size={15}/>{uploadBusy?"Uploading…":"Upload to knowledge base"}</button>{uploadError&&<p className="auth-error">{uploadError}</p>}<p className="fine-print"><ShieldCheck size={13}/> PDF, Word, text, CSV and image uploads up to 12 MB. Image uploads are provided to vision-capable AI models; text is extracted from supported documents.</p></div></div><div className="knowledge-list"><div className="list-heading"><div><h2>Your sources</h2><p className="muted">Documents and text stored in PostgreSQL.</p></div><div className="search-box"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search sources"/></div></div>{filtered.length?filtered.map(k=><article className="knowledge-item" key={k.id}><div className="source-icon">{k.mime_type?.startsWith("image/")?<FileImage/>:<FileText/>}</div><div className="source-body"><h3>{k.title}</h3><p>{k.file_name||k.content}</p><small>{k.file_name?`Uploaded file · ${k.file_name}`:"Text source"} · Updated {k.updated}</small></div><div className="source-actions">{!k.file_name&&<button className="icon-button" title="Edit" onClick={()=>edit(k)}><Settings size={15}/></button>}<button className="icon-button" title="Delete" onClick={()=>data.setKnowledge(ks=>ks.filter(x=>x.id!==k.id))}><Trash2 size={15}/></button></div></article>):<div className="empty-state"><BookOpen/><h3>No sources found</h3><p>Try another search or add a source.</p></div>}</div></div></section></Shell>;
 }
 function Conversations({data}:{data:ReturnType<typeof useDemoData>}){
- const [query,setQuery]=useState("");const [filter,setFilter]=useState("All");const [selected,setSelected]=useState("");
+ const [query,setQuery]=useState("");const [filter,setFilter]=useState("All");const [selected,setSelected]=useState("");const [loadingDetail,setLoadingDetail]=useState(false);
+ useEffect(()=>{data.refreshConversations().catch(()=>{});const timer=window.setInterval(()=>data.refreshConversations().catch(()=>{}),4000);return()=>window.clearInterval(timer);},[]);
  useEffect(()=>{if(!selected&&data.conversations[0])setSelected(data.conversations[0].id);},[data.conversations,selected]);
- useEffect(()=>{if(selected&&!data.conversationDetails[selected])api.conversation(selected).then(detail=>data.setConversationDetails((all:any)=>({...all,[selected]:detail}))).catch(()=>{});},[selected]);
- const rows=data.conversations.filter(c=>(filter==="All"||c.status===filter)&&(c.name+" "+c.preview+" "+c.channel).toLowerCase().includes(query.toLowerCase()));const active=data.conversations.find(c=>c.id===selected);const detail=selected?data.conversationDetails[selected]:undefined;
-
- return <Shell><section className="page"><PageHead eyebrow="INBOX" title="Conversations" description="Review customer conversations across your connected channels." action={<span className="count-pill"><MessageSquare size={14}/>{data.conversations.length} conversations</span>}/><div className="inbox-toolbar"><div className="search-box"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search conversations"/></div><select value={filter} onChange={e=>setFilter(e.target.value)}><option>All</option><option>Open</option><option>Resolved</option></select></div><div className="inbox-layout"><div className="conversation-list">{rows.map(c=><button key={c.id} className={`conversation-row ${selected===c.id?"selected":""}`} onClick={()=>setSelected(c.id)}><div className="conversation-avatar">{c.name.split(" ").map(x=>x[0]).join("")}</div><div className="conversation-copy"><div className="conversation-title"><b>{c.name}</b><small>{c.date}</small></div><p>{c.preview}</p><div className="conversation-meta"><span>{c.channel}</span><span className={`status ${c.status.toLowerCase()==="open"?"open":"success"}`}>{c.status}</span></div></div></button>)}{!rows.length&&<div className="empty-state"><MessageSquare/><p>No conversations match your search.</p></div>}</div><div className="conversation-detail">{active?<><div className="detail-head"><div className="conversation-avatar">{active.name.split(" ").map(x=>x[0]).join("")}</div><div><b>{active.name}</b><small>{active.id} · {active.channel}</small></div><span className={`status ${active.status.toLowerCase()==="open"?"open":"success"}`}>{active.status}</span></div><div className="detail-messages">{(detail?.messages||[]).map((m,i)=><div key={m.id||i} className={`bubble ${m.role.toLowerCase()==="user"?"user":"assistant"}`}>{m.content}</div>)}</div><div className="preview-notice"><ShieldCheck size={15}/> Messages are loaded from your AgentFlow database.</div></>:<div className="empty-state"><MessageCircle/><h3>Select a conversation</h3><p>Choose a conversation to view its messages.</p></div>}</div></div></section></Shell>;
+ useEffect(()=>{if(!selected)return;let live=true;const refresh=async()=>{try{setLoadingDetail(true);const detail=await api.conversation(selected);if(live)data.setConversationDetails((all:any)=>({...all,[selected]:detail}));const rows=await api.conversations();if(live)data.setConversations(rows.map(x=>({id:x.id,botId:x.bot_id,name:x.customer_name,channel:x.channel.replace("_"," "),date:new Date(x.updated_at).toLocaleString(),status:x.status,preview:"Open conversation",messages:[]})));}catch{}finally{if(live)setLoadingDetail(false);}};refresh();const timer=window.setInterval(refresh,3000);return()=>{live=false;window.clearInterval(timer);};},[selected]);
+ const rows=data.conversations.filter(c=>(filter==="All"||c.status===filter)&&(c.name+" "+c.preview+" "+c.channel).toLowerCase().includes(query.toLowerCase()));const active=data.conversations.find(c=>c.id===selected);const activeBot=active?.botId?data.bots.find(b=>b.id===active.botId):undefined;const detail=selected?data.conversationDetails[selected]:undefined;
+ return <Shell><section className="page"><PageHead eyebrow="INBOX" title="Conversations" description="Live conversation records synchronized with your PostgreSQL database." action={<span className="count-pill"><MessageSquare size={14}/>{data.conversations.length} conversations</span>}/><div className="inbox-toolbar"><div className="search-box"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search conversations"/></div><select value={filter} onChange={e=>setFilter(e.target.value)}><option>All</option><option>Open</option><option>Resolved</option></select><span className="live-indicator"><i/> Live sync</span></div><div className="inbox-layout"><div className="conversation-list">{rows.map(c=><button key={c.id} className={`conversation-row ${selected===c.id?"selected":""}`} onClick={()=>setSelected(c.id)}><div className="conversation-avatar">{(()=>{const bot=data.bots.find(b=>b.id===c.botId);return bot?.marketplace_image_url?<img src={bot.marketplace_image_url} alt={bot.name}/>:c.name.split(" ").map(x=>x[0]).join("");})()}</div><div className="conversation-copy"><div className="conversation-title"><b>{c.name}</b><small>{c.date}</small></div><p className="conversation-bot-name">{data.bots.find(b=>b.id===c.botId)?.name||"Unassigned assistant"}</p><div className="conversation-meta"><span>{c.channel}</span><span className={`status ${c.status.toLowerCase()==="open"?"open":"success"}`}>{c.status}</span></div></div></button>)}{!rows.length&&<div className="empty-state"><MessageSquare/><p>No conversations match your search.</p></div>}</div><div className="conversation-detail">{active?<><div className="detail-head"><div className="conversation-avatar bot-avatar">{activeBot?.marketplace_image_url?<img src={activeBot.marketplace_image_url} alt={activeBot.name}/>:active.name.split(" ").map(x=>x[0]).join("")}</div><div><b>{active.name}</b><small>{activeBot?.name||"Unassigned assistant"} · {active.channel}</small></div><span className={`status ${active.status.toLowerCase()==="open"?"open":"success"}`}>{active.status}</span></div><div className="detail-messages">{(detail?.messages||[]).map((m,i)=><div key={m.id||i} className={`bubble ${m.role.toLowerCase()==="user"?"user":"assistant"}`}>{m.content}</div>)}</div>{loadingDetail&&<small className="muted">Syncing latest messages…</small>}<div className="preview-notice"><ShieldCheck size={15}/> Incoming customer messages and AI replies are saved in PostgreSQL and refreshed automatically.</div></>:<div className="empty-state"><MessageCircle/><h3>Select a conversation</h3><p>Choose a conversation to view its messages.</p></div>}</div></div></section></Shell>;
 }
 function Analytics({data}:{data:ReturnType<typeof useDemoData>}){
  const count=(channel:string)=>data.overview?.channel_breakdown?.[channel] ?? data.conversations.filter(c=>c.channel.toUpperCase().replace(" ","_")===channel).length;const total=data.overview?.conversation_count || data.conversations.length || 0;
@@ -681,214 +657,87 @@ function HelpCenter() {
 
 
 function Marketplace({data}:{data:ReturnType<typeof useDemoData>}) {
-  const navigate = useNavigate();
-  const [query,setQuery] = useState("");
-  const [category,setCategory] = useState("All bots");
+  const navigate=useNavigate();
+  const [templates,setTemplates]=useState<MarketplaceBotRecord[]>([]);
+  const [query,setQuery]=useState("");
+  const [category,setCategory]=useState("All bots");
+  const [busyId,setBusyId]=useState("");
+  const [error,setError]=useState("");
+  const [loading,setLoading]=useState(true);
+  const categories=["All bots","Customer Support","Sales & Lead Generation","Marketing & Content","E-commerce & Retail","Productivity & Business","Finance & Operations"];
 
-  const categories = [
-    "All bots",
-    "Customer Support",
-    "Sales & Lead Generation",
-    "Marketing & Content",
-    "E-commerce & Retail",
-    "Productivity & Business",
-    "Finance & Operations"
-  ];
+  useEffect(()=>{
+    let active=true;
+    api.marketplace().then(rows=>{if(active)setTemplates(rows);})
+      .catch(err=>{if(active)setError(err instanceof Error?err.message:"Unable to load marketplace bots");})
+      .finally(()=>{if(active)setLoading(false);});
+    return ()=>{active=false;};
+  },[]);
 
-  const filtered = useMemo(() => {
-    return marketplaceBots.filter(bot => {
-      const matchesCategory =
-        category === "All bots" || bot.category === category;
+  const installedIds=new Set(data.bots.map(bot=>bot.marketplace_template_id).filter(Boolean));
+  const filtered=useMemo(()=>templates.filter(bot=>
+    (category==="All bots"||bot.category===category)&&
+    (bot.name+" "+bot.description+" "+bot.category).toLowerCase().includes(query.toLowerCase())
+  ),[templates,category,query]);
+  const featured=templates.filter(bot=>bot.featured);
+  const trending=templates.filter(bot=>bot.trending);
 
-      const matchesSearch =
-        (bot.name + " " + bot.description + " " + bot.category)
-          .toLowerCase()
-          .includes(query.toLowerCase());
-
-      return matchesCategory && matchesSearch;
-    });
-  }, [category,query]);
-
-  function installBot(template:MarketplaceBot) {
-    const existing = data.bots.find(
-      bot => bot.id === `marketplace-${template.id}`
-    );
-
-    if(existing) {
-      navigate(`/settings?bot=${existing.id}`);
-      return;
-    }
-
-    const bot:BotItem = {
-      id:`marketplace-${template.id}`,
-      name:template.name,
-      description:template.description,
-      instructions:template.instructions,
-      language:"English",
-      status:"Draft",
-      welcome:template.welcome
-    };
-
-    data.setBots(current => [...current,bot]);
+  async function installBot(template:MarketplaceBotRecord){
+    const existing=data.bots.find(bot=>bot.marketplace_template_id===template.id);
+    if(existing){navigate(`/settings?bot=${existing.id}`);return;}
+    if(template.price_amount>0){setError(`${template.name} costs ${template.price_label}${template.usage_price_per_1k>0?` plus $${template.usage_price_per_1k.toFixed(3)} per 1,000 tokens`:""}. Individual bot checkout is not connected yet.`);return;}
+    setBusyId(template.id);setError("");
+    try{
+      const created=await api.installMarketplaceBot(template.id);
+      data.addPersistedBot(created);
+      data.refreshBots().catch(()=>{});
+      setTemplates(rows=>rows.map(row=>row.id===template.id?{...row,installed:true,installs_count:row.installs_count+1}:row));
+      navigate(`/settings?bot=${created.id}`);
+    }catch(err){setError(err instanceof Error?err.message:"Unable to install this bot");}
+    finally{setBusyId("");}
   }
 
-  const installedCount = marketplaceBots.filter(template =>
-    data.bots.some(bot => bot.id === `marketplace-${template.id}`)
-  ).length;
-
-  return (
-    <Shell>
-      <section className="page marketplace-page">
-
-        <PageHead
-          eyebrow="BOT MARKETPLACE"
-          title="Discover AI assistants"
-          description="Explore ready-made AI bots and add them to your workspace."
-          action={
-            <span className="count-pill">
-              <Bot size={15}/>
-              {marketplaceBots.length} available bots
-            </span>
-          }
-        />
-
-        <div className="marketplace-banner">
-          <div>
-            <span className="banner-tag">
-              <Sparkles size={13}/> RobotBox MARKETPLACE
-            </span>
-            <h2>Find the right AI assistant for your business.</h2>
-            <p>
-              Start with a ready-made assistant, customize its instructions
-              and make it your own.
-            </p>
-          </div>
-          <div className="marketplace-banner-icon">
-            <Bot size={64}/>
-          </div>
+  function renderCard(template:MarketplaceBotRecord){
+    const installed=installedIds.has(template.id)||template.installed;
+    return <article className="marketplace-card" key={template.id}>
+      <div className="marketplace-card-top">
+        <img className="marketplace-bot-image" src={template.image_url} alt={`${template.name} AI character`} loading="lazy"/>
+        <span className="marketplace-category">{template.category}</span>
+      </div>
+      <div className="marketplace-card-content">
+        <div className="marketplace-card-badges">
+          {template.featured&&<span className="marketplace-badge featured"><Sparkles size={11}/> Cool pick</span>}
+          {template.trending&&<span className="marketplace-badge trending"><Zap size={11}/> Trending</span>}
         </div>
+        <h3>{template.name}</h3><p>{template.description}</p>
+      </div>
+      <div className="marketplace-card-bottom">
+        <span className={`marketplace-price ${template.pricing_tier}`}>{template.price_amount>0?<ShieldCheck size={12}/>:<CheckCircle2 size={12}/>} {template.price_label}{template.usage_price_per_1k>0?` + $${template.usage_price_per_1k.toFixed(3)}/1K tokens`:""}</span>
+        <span className="marketplace-compute">{template.compute_class} compute</span>
+        <button className={installed?"secondary":"primary"} disabled={busyId===template.id} onClick={()=>installBot(template)}>
+          {busyId===template.id?"Installing…":installed?<><CheckCircle2 size={14}/> Configure</>:template.price_amount>0?"Purchase soon":<><Plus size={14}/> Install bot</>}
+        </button>
+      </div>
+    </article>;
+  }
 
-        <div className="marketplace-stats">
-          <div className="stat-card">
-            <span>Available templates</span>
-            <b>{marketplaceBots.length}</b>
-          </div>
-          <div className="stat-card">
-            <span>Categories</span>
-            <b>{categories.length - 1}</b>
-          </div>
-          <div className="stat-card">
-            <span>Installed templates</span>
-            <b>{installedCount}</b>
-          </div>
-        </div>
-
-        <div className="marketplace-toolbar">
-          <div className="search-box marketplace-search">
-            <Search size={17}/>
-            <input
-              value={query}
-              onChange={e=>setQuery(e.target.value)}
-              placeholder="Search bots, categories or features..."
-            />
-          </div>
-
-          <span className="marketplace-result-count">
-            {filtered.length} bots found
-          </span>
-        </div>
-
-        <div className="marketplace-categories">
-          {categories.map(item => (
-            <button
-              key={item}
-              onClick={()=>setCategory(item)}
-              className={category===item?"category-active":""}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-
-        {filtered.length > 0 ? (
-          <div className="marketplace-grid">
-            {filtered.map(template => {
-              const installed = data.bots.some(
-                bot => bot.id === `marketplace-${template.id}`
-              );
-              const botIndex = marketplaceBots.findIndex(
-                bot => bot.id === template.id
-              );
-              const style = marketplaceBotStyles[botIndex % marketplaceBotStyles.length];
-              const BotIcon = style.icon;
-
-              return (
-                <article className="marketplace-card" key={template.id}>
-
-        <div className="marketplace-card-top">
-          <div className={`marketplace-bot-icon ${style.color}`}>
-            <BotIcon size={25} strokeWidth={1.8}/>
-            <span className="bot-icon-decoration"/>
-          </div>
-
-          <span className="marketplace-category">
-            {template.category}
-          </span>
-        </div>
-
-        <div className="marketplace-card-content">
-          <h3>{template.name}</h3>
-          <p>{template.description}</p>
-        </div>
-
-        <div className="marketplace-card-bottom">
-          <span className="marketplace-template-label">
-            <Sparkles size={13}/>
-            Ready-made template
-          </span>
-
-          <button
-            className={installed ? "secondary" : "primary"}
-            onClick={() => installBot(template)}
-          >
-            {installed ? (
-              <>
-                <CheckCircle2 size={15}/>
-            Configure
-          </>
-        ) : (
-          <>
-            <Plus size={15}/>
-            Install bot
-          </>
-        )}
-      </button>
+  return <Shell><section className="page marketplace-page">
+    <PageHead eyebrow="BOT MARKETPLACE" title="Discover AI assistants" description="Explore 30 ready-made assistants for everyday life and growing businesses." action={<span className="count-pill"><Bot size={15}/>{templates.length} available bots</span>}/>
+    <div className="marketplace-banner"><div><span className="banner-tag"><Sparkles size={13}/> AGENTFLOW MARKETPLACE</span><h2>Meet your next favourite AI assistant.</h2><p>Choose a specialist, install it into your workspace and customize it around the way you work.</p></div><div className="marketplace-banner-icon"><Bot size={64}/></div></div>
+    <div className="marketplace-stats">
+      <div className="stat-card"><span>Available bots</span><b>{templates.length}</b></div>
+      <div className="stat-card"><span>Free bots</span><b>{templates.filter(bot=>bot.price_amount===0).length}</b></div>
+      <div className="stat-card"><span>Installed in workspace</span><b>{data.bots.filter(bot=>bot.marketplace_template_id).length}</b></div>
     </div>
-
-  </article>
-);
-            })}
-          </div>
-        ) : (
-          <div className="empty-state">
-            <Search size={30}/>
-            <h3>No bots found</h3>
-            <p>Try another search or choose a different category.</p>
-            <button
-              className="secondary"
-              onClick={()=>{setQuery("");setCategory("All bots");}}
-            >
-              Clear filters
-            </button>
-          </div>
-        )}
-
-      </section>
-    </Shell>
-  );
+    {error&&<div className="callout"><ShieldCheck size={17}/><div><b>Marketplace notice</b><p>{error}</p></div></div>}
+    {!query&&category==="All bots"&&featured.length>0&&<><div className="marketplace-section-heading"><div><span className="eyebrow">HAND-PICKED</span><h2>Cool picks</h2><p className="muted">Useful assistants selected by AgentFlow.</p></div></div><div className="marketplace-grid marketplace-featured-grid">{featured.slice(0,3).map(renderCard)}</div></>}
+    {!query&&category==="All bots"&&trending.length>0&&<><div className="marketplace-section-heading"><div><span className="eyebrow">POPULAR DISCOVERIES</span><h2>Trending bots</h2><p className="muted">Curated spotlight picks. Install counts update from saved marketplace activity.</p></div></div><div className="marketplace-grid marketplace-featured-grid">{trending.slice(0,3).map(renderCard)}</div></>}
+    <div className="marketplace-section-heading"><div><span className="eyebrow">EXPLORE THE CATALOGUE</span><h2>All assistants</h2><p className="muted">Find the right specialist for your next task.</p></div></div>
+    <div className="marketplace-toolbar"><div className="search-box marketplace-search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search bots, categories or features..."/></div><span className="marketplace-result-count">{filtered.length} bots found</span></div>
+    <div className="marketplace-categories">{categories.map(item=><button key={item} onClick={()=>setCategory(item)} className={category===item?"category-active":""}>{item}</button>)}</div>
+    {loading?<div className="empty-state"><Bot/><h3>Loading marketplace…</h3><p>Fetching the catalogue from your database.</p></div>:filtered.length?<div className="marketplace-grid">{filtered.map(renderCard)}</div>:<div className="empty-state"><Search size={30}/><h3>No bots found</h3><p>Try another search or choose a different category.</p><button className="secondary" onClick={()=>{setQuery("");setCategory("All bots");}}>Clear filters</button></div>}
+  </section></Shell>;
 }
-
-
 
 
 function AuthPage({mode}:{mode:"login"|"register"}){
@@ -924,6 +773,7 @@ export default function App(){
     <Route path="/" element={<Dashboard data={data}/>}/>
     <Route path="/settings" element={<BotSettings data={data}/>}/>
     <Route path="/marketplace" element={<Marketplace data={data}/>}/>
+    <Route path="/playground" element={<Playground data={data}/>}/>
     <Route path="/help-center" element={<HelpCenter/>}/>
     <Route path="/bots/:id" element={<BotTest data={data}/>}/>
     <Route path="/channels/whatsapp" element={<ChannelPage kind="whatsapp" data={data}/>}/>

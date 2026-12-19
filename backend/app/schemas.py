@@ -58,14 +58,39 @@ class BotOut(ORMModel):
     language: str
     status: str
     welcome: str
+    marketplace_template_id: str | None = None
+    marketplace_image_url: str | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class MarketplaceTemplateOut(BaseModel):
+    id: str
+    name: str
+    category: str
+    description: str
+    instructions: str
+    welcome: str
+    pricing_tier: str
+    price_label: str
+    icon_key: str
+    icon_color: str
+    image_url: str
+    price_amount: float
+    currency: str
+    billing_period: str
+    compute_class: str
+    usage_price_per_1k: float
+    featured: bool
+    trending: bool
+    installs_count: int
+    installed: bool = False
 
 
 class KnowledgeInput(BaseModel):
     id: str | None = None
     title: str = Field(min_length=1, max_length=160)
-    content: str = Field(min_length=1, max_length=100000)
+    content: str = Field(default="", max_length=100000)
 
 
 class KnowledgePatch(BaseModel):
@@ -77,6 +102,8 @@ class KnowledgeOut(ORMModel):
     id: str
     title: str
     content: str
+    file_name: str | None = None
+    mime_type: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -153,3 +180,14 @@ class SubscriptionOut(ORMModel):
     status: str
     billing_provider: str | None
     current_period_end: datetime | None
+
+
+class BotTestChatInput(BaseModel):
+    message: str = Field(min_length=1, max_length=20000)
+    conversation_id: str | None = None
+
+
+class BotTestChatOut(BaseModel):
+    conversation_id: str
+    user_message: MessageOut
+    assistant_message: MessageOut
