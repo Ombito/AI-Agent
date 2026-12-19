@@ -50,7 +50,7 @@ svg { flex: 0 0 auto; }
   flex: 0 0 auto;
   text-decoration: none;
   cursor: pointer;
-  border-radius: 12px;
+  border-radius: 10px;
   transition: opacity .2s ease, transform .2s ease;
   align-items: center;
   gap: 11px;
@@ -111,7 +111,7 @@ svg { flex: 0 0 auto; }
   margin: 0 2px 17px;
   padding: 12px 10px;
   border: 1px solid rgba(255,255,255,.1);
-  border-radius: 12px;
+  border-radius: 10px;
   background: rgba(255,255,255,.045);
   transition: .2s ease;
 }
@@ -492,7 +492,7 @@ textarea { resize: vertical; line-height: 1.7; }
 .marketplace-card { min-width: 0; min-height: 220px; display: flex; flex-direction: column; padding: 17px; border: 1px solid #e8eaf1; border-radius: 14px; background: #fff; box-shadow: 0 4px 14px rgba(31,39,73,.025); transition: transform .2s,border-color .2s,box-shadow .2s; }
 .marketplace-card:hover { transform: translateY(-3px); border-color: #dcd7ff; box-shadow: 0 13px 28px rgba(37,34,91,.08); }
 .marketplace-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.marketplace-bot-icon { width: 48px; height: 48px; position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 14px; }
+.marketplace-bot-icon { width: 48px; height: 48px; position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 10px; }
 .marketplace-bot-icon > svg { position: relative; z-index: 1; }
 .bot-icon-decoration { width: 28px; height: 28px; position: absolute; right: -8px; bottom: -10px; border-radius: 50%; background: rgba(255,255,255,.35); }
 .marketplace-category { max-width: 62%; padding: 6px 8px; border-radius: 20px; color: #777f92; background: #f5f6fa; font-size: 8px; font-weight: 700; line-height: 1.25; text-align: right; }
@@ -614,3 +614,29 @@ textarea { resize: vertical; line-height: 1.7; }
 .analytics-activity-summary>div span{font-size:13px;color:var(--muted,#737987)}
 .analytics-activity-summary>p{grid-column:1/-1;font-size:13px;margin:0}
 @media(max-width:640px){.analytics-activity-summary{grid-template-columns:1fr}}
+
+
+.marketplace-section-heading { display:flex; align-items:end; justify-content:space-between; margin:28px 0 12px; }
+.marketplace-section-heading h2 { margin:4px 0 3px; color:#252b45; font:800 19px "Manrope",sans-serif; }
+.marketplace-section-heading p { margin:0; font-size:11px; }
+.marketplace-featured-grid { margin-bottom:8px; }
+.marketplace-card-badges { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px; }
+.marketplace-badge { display:inline-flex; align-items:center; gap:4px; padding:4px 7px; border-radius:20px; font-size:8px; font-weight:800; }
+.marketplace-badge.featured { color:#7253c8; background:#f1edff; }
+.marketplace-badge.trending { color:#b66a27; background:#fff3e6; }
+.marketplace-price { display:inline-flex; align-items:center; gap:5px; font-size:9px; font-weight:800; }
+.marketplace-price.free { color:#25845e; }
+.marketplace-price.premium { color:#7253c8; }
+.marketplace-card-bottom button { display:inline-flex; align-items:center; gap:5px; }
+
+
+/* Marketplace character artwork and database-backed bot tiles */
+.marketplace-bot-image { width: 68px; height: 68px; object-fit: cover; border-radius: 17px; border: 1px solid #e9eaf2; box-shadow: 0 5px 14px rgba(31,39,73,.10); background: #f4f5fb; }
+.marketplace-compute { color: #81889a; font-size: 9px; text-transform: capitalize; }
+.overview-bot-image { width: 42px; height: 42px; object-fit: cover; border-radius: 13px; border: 1px solid #e9eaf2; }
+.knowledge-upload { display: grid; gap: 10px; margin-top: 20px; padding-top: 18px; border-top: 1px solid #eceef4; }
+.knowledge-upload input[type="file"] { display: block; width: 100%; margin-top: 8px; padding: 10px; border: 1px dashed #cfd3e1; border-radius: 9px; background: #fafbff; font-size: 11px; }
+.knowledge-upload .secondary { justify-self: start; display: inline-flex; align-items: center; gap: 7px; }
+.selected-upload { display: flex; align-items: center; gap: 7px; margin: 0; color: #5d6680; font-size: 11px; overflow-wrap: anywhere; }
+.marketplace-card { min-height: 245px; }
+@media (max-width: 640px) { .marketplace-bot-image { width: 58px; height: 58px; } }

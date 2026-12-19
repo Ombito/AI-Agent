@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import hmac
 import logging
@@ -16,17 +17,25 @@ async def generate_bot_reply(db: Session, bot: Bot, user_id: str, incoming: str,
         return "This assistant is not fully configured yet. Please contact the workspace owner."
     history = db.query(Message).filter(Message.conversation_id == conversation.id).order_by(Message.created_at.desc()).limit(12).all()
     history.reverse()
-    knowledge = db.query(KnowledgeSource).filter(KnowledgeSource.user_id == user_id).order_by(KnowledgeSource.updated_at.desc()).limit(8).all()
-    knowledge_text = "\n\n".join(f"{item.title}: {item.content[:5000]}" for item in knowledge)
+    knowledge = db.query(KnowledgeSource).filter(KnowledgeSource.user_id == user_id).order_by(KnowledgeSource.updated_at.desc()).limit(12).all()
+    knowledge_text = "\n\n".join(f"{item.title}: {item.content[:5000]}" for item in knowledge if item.content)
     system = bot.instructions or "Be helpful, accurate and concise."
     system += f"\n\nRespond in {bot.language}. Use the following workspace knowledge when relevant. Do not invent facts.\n{knowledge_text}"
     messages = [{"role": "system", "content": system}]
     for item in history:
         if item.role in (MessageRole.USER, MessageRole.ASSISTANT):
             messages.append({"role": "user" if item.role == MessageRole.USER else "assistant", "content": item.content})
+    # Attach recently uploaded images to the current user turn for vision-capable models.
+    image_sources = [item for item in knowledge if item.file_data and item.mime_type and item.mime_type.startswith("image/") and len(item.file_data) <= 4 * 1024 * 1024][:3]
+    if image_sources and messages and messages[-1]["role"] == "user":
+        content = [{"type": "text", "text": messages[-1]["content"]}]
+        for source in image_sources:
+            encoded = base64.b64encode(source.file_data).decode("ascii")
+            content.append({"type": "image_url", "image_url": {"url": f"data:{source.mime_type};base64,{encoded}", "detail": "high"}})
+        messages[-1]["content"] = content
     async with httpx.AsyncClient(timeout=35) as client:
         response = await client.post(
-            "https://api.openai.com/v1/chat/completions",
+            "https://api.groq.com/openai/v1/chat/completions",
             headers={"Authorization": f"Bearer {settings.openai_api_key}"},
             json={"model": settings.openai_model, "messages": messages, "temperature": 0.3},
         )
