@@ -650,3 +650,14 @@ textarea { resize: vertical; line-height: 1.7; }
 .conversation-avatar img { border-radius:50%; }
 .conversation-bot-name { margin:3px 0 6px !important; color:#675bd2 !important; font-size:9px !important; font-weight:700; }
 .bot-avatar { width:42px; height:42px; }
+
+
+/* Bot creation image picker */
+.bot-create-form { display:block; }
+.bot-create-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 88px; gap:12px; align-items:end; }
+.bot-create-fields label { display:flex; flex-direction:column; gap:7px; color:#42445a; font-size:13px; font-weight:600; }
+.bot-create-fields input,.bot-create-fields select { width:100%; min-width:0; }
+.bot-image-choice-preview { display:flex; flex-direction:column; align-items:center; gap:5px; color:#77798d; font-size:10px; text-align:center; }
+.bot-image-choice-preview img { width:64px; height:64px; object-fit:cover; border-radius:14px; border:1px solid #e5e6ef; }
+.bot-create-actions { display:flex; gap:9px; margin-top:12px; }
+@media (max-width:700px) { .bot-create-fields { grid-template-columns:1fr 1fr; } .bot-image-choice-preview { grid-column:1/-1; flex-direction:row; justify-content:flex-start; } }
