@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(min_length=32)
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 1440
-    client_origin: str = "http://localhost:5173"
+    client_origin: str = "https://ai-agent-three-sandy.vercel.app"
     public_base_url: str = ""
     channel_encryption_key: str = ""
     openai_api_key: str = ""
