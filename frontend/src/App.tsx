@@ -375,9 +375,22 @@ function useDemoData(){
       for(const old of previous){if(!newIds.has(old.id))await api.deleteBot(old.id);}
       for(const item of next){
         const old=previous.find(x=>x.id===item.id);
-        const payload={id:item.id,name:item.name,description:item.description,instructions:item.instructions,language:item.language,status:item.status,welcome:item.welcome||""};
-        if(!old)await api.createBot(payload as any);
-        else if(JSON.stringify(old)!==JSON.stringify(item))await api.updateBot(item.id,payload);
+        const payload: Partial<BotRecord> = {
+            id: item.id,
+            name: item.name,
+            description: item.description,
+            instructions: item.instructions,
+            language: item.language,
+            status: item.status as BotRecord["status"],
+            welcome: item.welcome || "",
+            };
+          if(!old)await api.createBot(payload as any);
+        else if (JSON.stringify(old) !== JSON.stringify(item)) {
+          await api.updateBot(item.id, {
+            ...payload,
+            status: item.status as BotRecord["status"],
+          });
+        }
       }
       const persisted=await api.bots();
       setBotsState(persisted);
