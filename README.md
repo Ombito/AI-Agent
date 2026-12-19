@@ -1,4 +1,4 @@
-# AgentFlow / RobotBox
+# RobotBox
 
 React + TypeScript frontend and FastAPI + PostgreSQL backend.
 
