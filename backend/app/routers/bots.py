@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models import Bot, User, Conversation, ChannelProvider, Message, MessageRole, MarketplaceTemplate, utcnow
+from app.models import Bot, User, Conversation, ChannelProvider, Message, MessageRole, MarketplaceTemplate
 from app.schemas import BotInput, BotPatch, BotOut, BotTestChatInput, BotTestChatOut, MarketplaceTemplateOut
 from app.messaging import generate_bot_reply
 from app.config import settings
@@ -28,7 +28,14 @@ def install_marketplace_bot(template_id: str, db: Session = Depends(get_db), use
         return existing
 
     if float(template.price_amount or 0) > 0:
-        raise HTTPException(status_code=402, detail="This bot has an individual price. Secure marketplace checkout is not connected yet, so it cannot be installed until payment is enabled.")
+        from app.models import Payment
+        paid = db.query(Payment).filter(
+            Payment.user_id == user.id,
+            Payment.marketplace_template_id == template.id,
+            Payment.status == "COMPLETED"
+        ).first()
+        if not paid:
+            raise HTTPException(status_code=402, detail="Payment is required before installing this bot. Start checkout from the marketplace.")
 
     bot = Bot(
         user_id=user.id, name=template.name, description=template.description,
@@ -116,7 +123,7 @@ async def test_chat(bot_id: str, data: BotTestChatInput, db: Session = Depends(g
 
     incoming = Message(conversation_id=conversation.id, role=MessageRole.USER, content=data.message.strip())
     db.add(incoming)
-    conversation.updated_at = utcnow()
+    conversation.updated_at = incoming.created_at
     db.commit()
     db.refresh(incoming)
 
@@ -129,7 +136,7 @@ async def test_chat(bot_id: str, data: BotTestChatInput, db: Session = Depends(g
 
     outgoing = Message(conversation_id=conversation.id, role=MessageRole.ASSISTANT, content=reply)
     db.add(outgoing)
-    conversation.updated_at = utcnow()
+    conversation.updated_at = outgoing.created_at
     db.commit()
     db.refresh(outgoing)
     return {"conversation_id": conversation.id, "user_message": incoming, "assistant_message": outgoing}

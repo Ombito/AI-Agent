@@ -171,3 +171,30 @@ class MarketplaceTemplate(Base):
     installs_count: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class Payment(Base):
+    __tablename__ = "payments"
+    __table_args__ = (UniqueConstraint("merchant_reference", name="uq_payments_merchant_reference"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    marketplace_template_id: Mapped[str | None] = mapped_column(ForeignKey("marketplace_templates.id", ondelete="SET NULL"), nullable=True)
+    merchant_reference: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    order_tracking_id: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    amount: Mapped[float] = mapped_column(Numeric(10, 2))
+    currency: Mapped[str] = mapped_column(String(3), default="KES")
+    status: Mapped[str] = mapped_column(String(30), default="PENDING", index=True)
+    payment_method: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    confirmation_code: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class PesapalIPN(Base):
+    __tablename__ = "pesapal_ipn"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True, default="default")
+    ipn_id: Mapped[str] = mapped_column(String(100), unique=True)
+    url: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

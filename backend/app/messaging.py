@@ -35,7 +35,7 @@ async def generate_bot_reply(db: Session, bot: Bot, user_id: str, incoming: str,
         messages[-1]["content"] = content
     async with httpx.AsyncClient(timeout=35) as client:
         response = await client.post(
-            "https://api.groq.com/openai/v1/chat/completions",
+            f"{settings.openai_base_url.rstrip('/')}/chat/completions",
             headers={"Authorization": f"Bearer {settings.openai_api_key}"},
             json={"model": settings.openai_model, "messages": messages, "temperature": 0.3},
         )

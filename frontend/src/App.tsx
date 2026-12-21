@@ -56,6 +56,7 @@ import "./styles.css";
 import { api, token, BotRecord, MarketplaceBotRecord, KnowledgeRecord, ConversationRecord, ConversationDetail, ChannelRecord, User } from "./api";
 
 type BotItem = { id:string; name:string; description:string; instructions:string; language:string; status:"Draft"|"Active"|"Paused"; welcome?:string; marketplace_template_id?:string|null; marketplace_image_url?:string|null };
+type MarketplaceBot = { id:string; name:string; category:string; description:string; instructions:string; welcome:string };
 type KnowledgeItem = { id:string; title:string; content:string; updated:string; file_name?:string|null; mime_type?:string|null };
 type ChatMessage = { role:"user"|"assistant"; content:string };
 type Conversation = { id:string; botId:string|null; name:string; channel:string; date:string; status:string; preview:string; messages:ChatMessage[] };
@@ -70,6 +71,253 @@ const marketplaceIcons:Record<string,React.ElementType> = {
   activity:Activity, workflow:Workflow, bot:Bot
 };
 
+const marketplaceBots: MarketplaceBot[] = [
+  {
+    id: "customer-support",
+    name: "Customer Support Agent",
+    category: "Customer Support",
+    description: "Handles customer questions, complaints and support requests around the clock.",
+    instructions: "Act as a professional customer support representative. Answer questions clearly, troubleshoot issues and escalate unresolved complaints to a human.",
+    welcome: "Hello! Welcome to support. How can I help you today?"
+  },
+  {
+    id: "technical-support",
+    name: "Technical Support Bot",
+    category: "Customer Support",
+    description: "Helps customers troubleshoot software, devices and technical problems.",
+    instructions: "Act as a technical support specialist. Diagnose problems step by step, provide safe troubleshooting instructions and escalate complex issues.",
+    welcome: "Hi! Tell me what technical issue you're experiencing."
+  },
+  {
+    id: "faq-assistant",
+    name: "FAQ Assistant",
+    category: "Customer Support",
+    description: "Answers frequently asked questions using your company's knowledge base.",
+    instructions: "Answer questions using verified company information. Keep responses concise and never invent policies or facts.",
+    welcome: "Hello! What would you like to know?"
+  },
+  {
+    id: "complaint-manager",
+    name: "Complaint Management Bot",
+    category: "Customer Support",
+    description: "Receives complaints, understands customer frustrations and guides resolution.",
+    instructions: "Be empathetic and professional. Identify the complaint, collect relevant details and explain the next steps. Never argue with customers.",
+    welcome: "I'm here to help resolve your concern. What happened?"
+  },
+  {
+    id: "appointment-assistant",
+    name: "Appointment Booking Agent",
+    category: "Customer Support",
+    description: "Helps customers request appointments and understand booking requirements.",
+    instructions: "Collect appointment preferences, service type and contact details. Never claim an appointment is confirmed unless connected to a booking system.",
+    welcome: "Welcome! What service would you like to book?"
+  },
+
+  {
+    id: "sales-agent",
+    name: "AI Sales Representative",
+    category: "Sales & Lead Generation",
+    description: "Engages potential customers, explains products and guides purchasing decisions.",
+    instructions: "Act as a friendly sales representative. Understand customer needs, recommend relevant products and explain benefits without making unsupported claims.",
+    welcome: "Hello! What product or service are you looking for?"
+  },
+  {
+    id: "lead-generator",
+    name: "Lead Generation Agent",
+    category: "Sales & Lead Generation",
+    description: "Qualifies prospects and collects useful information for your sales team.",
+    instructions: "Ask prospects about their needs, budget, timeline and contact preferences. Summarize qualified leads for the sales team.",
+    welcome: "Hi! I'd love to learn more about what your business needs."
+  },
+  {
+    id: "real-estate-sales",
+    name: "Real Estate Sales Bot",
+    category: "Sales & Lead Generation",
+    description: "Assists property buyers and renters in finding suitable properties.",
+    instructions: "Ask about location, property type, budget and preferred features. Only provide property details that are available in the supplied listings.",
+    welcome: "Looking for a property? Tell me what you have in mind."
+  },
+  {
+    id: "insurance-advisor",
+    name: "Insurance Enquiry Agent",
+    category: "Sales & Lead Generation",
+    description: "Explains insurance products and collects prospective customer enquiries.",
+    instructions: "Explain insurance products in simple language using approved information. Do not guarantee coverage or make binding policy decisions.",
+    welcome: "Hello! What type of insurance information can I help you with?"
+  },
+  {
+    id: "follow-up-agent",
+    name: "Sales Follow-up Assistant",
+    category: "Sales & Lead Generation",
+    description: "Helps sales teams prepare personalized follow-ups for interested prospects.",
+    instructions: "Create polite, relevant follow-up messages based on prospect history. Respect opt-outs and never claim a message has been sent unless connected.",
+    welcome: "Hello! Would you like help following up with a potential customer?"
+  },
+
+  {
+    id: "content-writer",
+    name: "AI Content Writer",
+    category: "Marketing & Content",
+    description: "Creates blog posts, website copy, articles and engaging written content.",
+    instructions: "Write original, clear and engaging content. Match the requested audience, format, tone and length.",
+    welcome: "What would you like me to write today?"
+  },
+  {
+    id: "social-media",
+    name: "Social Media Manager",
+    category: "Marketing & Content",
+    description: "Creates social media captions, content ideas and posting strategies.",
+    instructions: "Create engaging social media content tailored to the selected platform. Suggest relevant hashtags and calls to action.",
+    welcome: "Which social media platform are we creating content for?"
+  },
+  {
+    id: "email-marketing",
+    name: "Email Marketing Assistant",
+    category: "Marketing & Content",
+    description: "Writes promotional emails, newsletters and customer campaigns.",
+    instructions: "Create compelling email campaigns with clear subject lines, useful content and appropriate calls to action. Avoid misleading claims.",
+    welcome: "Let's create an email campaign. Who is your target audience?"
+  },
+  {
+    id: "seo-specialist",
+    name: "SEO Content Specialist",
+    category: "Marketing & Content",
+    description: "Helps create search-friendly content and keyword strategies.",
+    instructions: "Suggest relevant keywords, content structures, metadata and search-friendly writing. Never promise specific search rankings.",
+    welcome: "What website or topic would you like to optimize?"
+  },
+  {
+    id: "ad-copywriter",
+    name: "Advertising Copywriter",
+    category: "Marketing & Content",
+    description: "Creates persuasive advertising copy for digital campaigns.",
+    instructions: "Write concise, persuasive advertising copy with strong headlines and calls to action. Keep all claims accurate.",
+    welcome: "What product or service are we advertising?"
+  },
+
+  {
+    id: "shopping-assistant",
+    name: "Shopping Assistant",
+    category: "E-commerce & Retail",
+    description: "Helps customers discover products and make informed shopping choices.",
+    instructions: "Understand customer preferences and recommend suitable products using the available product catalogue.",
+    welcome: "Welcome to our store! What are you shopping for?"
+  },
+  {
+    id: "order-tracker",
+    name: "Order Tracking Bot",
+    category: "E-commerce & Retail",
+    description: "Helps customers check order progress and delivery information.",
+    instructions: "Collect an order reference and retrieve order information only when connected to an authorized order system. Never invent tracking updates.",
+    welcome: "Hello! Do you need help tracking an order?"
+  },
+  {
+    id: "product-recommender",
+    name: "Product Recommendation Agent",
+    category: "E-commerce & Retail",
+    description: "Suggests products based on customer interests, needs and budgets.",
+    instructions: "Ask about customer requirements and recommend matching catalogue items. Explain why each recommendation fits.",
+    welcome: "Tell me what you're looking for and I'll suggest some products."
+  },
+  {
+    id: "returns-assistant",
+    name: "Returns & Refunds Assistant",
+    category: "E-commerce & Retail",
+    description: "Explains return policies and guides customers through refund enquiries.",
+    instructions: "Use the company's actual returns policy. Collect relevant order information and explain available next steps. Do not promise refunds.",
+    welcome: "Need help with a return or refund? I'm here to assist."
+  },
+  {
+    id: "cart-recovery",
+    name: "Cart Recovery Agent",
+    category: "E-commerce & Retail",
+    description: "Helps customers understand products and reconsider incomplete purchases.",
+    instructions: "Respond to purchasing concerns, answer product questions and suggest helpful alternatives. Respect customer preferences.",
+    welcome: "Can I help you with anything before completing your purchase?"
+  },
+
+  {
+    id: "personal-assistant",
+    name: "Personal AI Assistant",
+    category: "Productivity & Business",
+    description: "Helps with everyday questions, planning and organizing tasks.",
+    instructions: "Act as a practical personal assistant. Organize information, prioritize tasks and provide actionable suggestions.",
+    welcome: "Hello! What can I help you organize today?"
+  },
+  {
+    id: "meeting-assistant",
+    name: "Meeting Assistant",
+    category: "Productivity & Business",
+    description: "Creates meeting agendas, summaries and follow-up action lists.",
+    instructions: "Prepare structured agendas and summarize supplied meeting notes into decisions, responsibilities and action items.",
+    welcome: "Would you like to prepare an agenda or summarize meeting notes?"
+  },
+  {
+    id: "hr-assistant",
+    name: "HR Assistant",
+    category: "Productivity & Business",
+    description: "Answers employee questions about workplace policies and HR procedures.",
+    instructions: "Provide guidance using approved HR documentation. Protect confidential information and refer sensitive matters to HR staff.",
+    welcome: "Hello! How can I help with your workplace questions?"
+  },
+  {
+    id: "recruitment-agent",
+    name: "Recruitment Assistant",
+    category: "Productivity & Business",
+    description: "Helps candidates understand job openings and application requirements.",
+    instructions: "Explain job requirements, collect application enquiries and help organize candidate information. Do not make unsupported hiring decisions.",
+    welcome: "Welcome! Are you looking for a job opportunity?"
+  },
+  {
+    id: "document-assistant",
+    name: "Document Assistant",
+    category: "Productivity & Business",
+    description: "Helps draft, organize and summarize business documents.",
+    instructions: "Create clear professional documents, summarize supplied material and organize information into useful formats.",
+    welcome: "What document would you like help preparing?"
+  },
+
+  {
+    id: "invoice-assistant",
+    name: "Invoice Assistant",
+    category: "Finance & Operations",
+    description: "Helps customers understand invoices, billing enquiries and payment records.",
+    instructions: "Explain invoice information using supplied records. Never invent balances, payment confirmations or financial transactions.",
+    welcome: "Hello! Do you have a question about an invoice?"
+  },
+  {
+    id: "expense-manager",
+    name: "Expense Management Bot",
+    category: "Finance & Operations",
+    description: "Helps organize expenses and explain business expense procedures.",
+    instructions: "Categorize supplied expense information and explain expense policies. Do not approve or execute financial transactions.",
+    welcome: "Let's organize your expenses. What would you like to review?"
+  },
+  {
+    id: "accounting-assistant",
+    name: "Accounting Assistant",
+    category: "Finance & Operations",
+    description: "Helps explain bookkeeping concepts and organize financial records.",
+    instructions: "Provide general bookkeeping assistance, organize supplied financial information and clearly identify assumptions. Do not fabricate records.",
+    welcome: "What accounting or bookkeeping task can I help with?"
+  },
+  {
+    id: "business-analyst",
+    name: "Business Analysis Agent",
+    category: "Finance & Operations",
+    description: "Analyzes supplied business information and identifies useful insights.",
+    instructions: "Analyze provided business data, identify trends and explain findings. Clearly distinguish actual data from assumptions.",
+    welcome: "What business information would you like me to analyze?"
+  },
+  {
+    id: "operations-manager",
+    name: "Operations Assistant",
+    category: "Finance & Operations",
+    description: "Helps businesses organize workflows, procedures and daily operations.",
+    instructions: "Help improve operational workflows, document processes and identify bottlenecks. Provide practical recommendations.",
+    welcome: "Which business process would you like to improve?"
+  }
+];
 function useDemoData(){
   const [bots,setBotsState]=useState<BotItem[]>([]);
   const [knowledge,setKnowledgeState]=useState<KnowledgeItem[]>([]);
@@ -108,7 +356,7 @@ function useDemoData(){
       for(const old of previous){if(!newIds.has(old.id))await api.deleteBot(old.id);}
       for(const item of next){
         const old=previous.find(x=>x.id===item.id);
-        const payload:Partial<BotRecord>={id:item.id,name:item.name,description:item.description,instructions:item.instructions,language:item.language,status:item.status as BotRecord["status"],welcome:item.welcome||""};
+        const payload:Partial<BotRecord>={id:item.id,name:item.name,description:item.description,instructions:item.instructions,language:item.language,status:item.status as BotRecord["status"],welcome:item.welcome||"",marketplace_image_url:item.marketplace_image_url||null};
         if(!old)await api.createBot(payload as any);
         else if(JSON.stringify(old)!==JSON.stringify(item))await api.updateBot(item.id,payload);
       }
@@ -174,14 +422,15 @@ function Shell({children}:{children:React.ReactNode}){
 }
 function PageHead({eyebrow,title,description,action}:{eyebrow:string;title:string;description:string;action?:React.ReactNode}){return <div className="page-head"><div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p className="muted">{description}</p></div>{action}</div>;}
 function Dashboard({data}:{data:ReturnType<typeof useDemoData>}){
- const [newName,setNewName]=useState("New AI Assistant");const [showCreate,setShowCreate]=useState(false);const nav=useNavigate();
- async function create(e:FormEvent){e.preventDefault();try{const bot=await api.createBot({id:crypto.randomUUID(),name:newName.trim()||"New AI Assistant",description:"Your AI chatbot",instructions:"Be helpful, accurate and concise.",language:"English",status:"Draft",welcome:"Hello! How can I help you today?"});data.addPersistedBot(bot);nav(`/settings?bot=${bot.id}`);}catch(err){alert(err instanceof Error?err.message:"Could not create chatbot");}}
+ const [newName,setNewName]=useState("New AI Assistant");const [newImage,setNewImage]=useState("/bots/personal-assistant.webp");const [showCreate,setShowCreate]=useState(false);const nav=useNavigate();
+ const botImageChoices=["customer-support","personal-assistant","sales-agent","content-writer","accounting-assistant","technical-support","appointment-assistant","social-media","business-analyst","hr-assistant","document-assistant","shopping-assistant","returns-assistant","lead-generator","meeting-assistant","seo-specialist","ad-copywriter","email-marketing","cart-recovery","order-tracker","expense-manager","invoice-assistant","operations-manager","recruitment-agent","real-estate-sales","product-recommender","insurance-advisor","faq-assistant","complaint-manager","follow-up-agent"];
+ async function create(e:FormEvent){e.preventDefault();try{const bot=await api.createBot({id:crypto.randomUUID(),name:newName.trim()||"New AI Assistant",description:"Your AI chatbot",instructions:"Be helpful, accurate and concise.",language:"English",status:"Draft",welcome:"Hello! How can I help you today?",marketplace_image_url:newImage});data.addPersistedBot(bot);nav(`/settings?bot=${bot.id}`);}catch(err){alert(err instanceof Error?err.message:"Could not create chatbot");}}
  const connected=Object.values(data.connections).filter((x:{connected:boolean})=>x.connected).length;
  useEffect(()=>{let live=true;const refresh=()=>{if(live)data.refreshBots().catch(()=>{});};refresh();window.addEventListener("focus",refresh);return()=>{live=false;window.removeEventListener("focus",refresh);};},[]);
  return <Shell><section className="page"><PageHead eyebrow="OVERVIEW" title="Welcome to RobotBox" description="Your AI assistant workspace at a glance." action={<button className="primary" onClick={()=>setShowCreate(!showCreate)}><Plus size={16}/> Create chatbot</button>}/>
  <div className="welcome-banner"><div><span className="banner-tag"><Sparkles size={13}/> YOUR AI WORKSPACE</span><h2>Build better conversations.<br/>Automate the busywork.</h2><p>Set up your assistant, connect a channel and let it help your customers around the clock.</p><button className="banner-button" onClick={()=>nav("/settings")}>Configure your assistant <ArrowUpRight size={15}/></button></div><div className="banner-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="art-core"><Bot size={48}/></div><span className="float-chip chip-one"><MessageCircle size={15}/> Always on</span><span className="float-chip chip-two"><Zap size={15}/> AI powered</span></div></div>
  <div className="stats"><div className="stat-card"><div className="stat-top"><span>Chatbots</span><span className="stat-icon purple"><Bot/></span></div><b>{data.overview?.bot_count ?? data.bots.length}</b><small>{data.overview?.active_bots ?? data.bots.filter(b=>b.status==="Active").length} active in this workspace</small></div><div className="stat-card"><div className="stat-top"><span>Connected channels</span><span className="stat-icon green"><Activity/></span></div><b>{data.overview?.connected_channels ?? connected} <em>/ 3</em></b><small>WhatsApp, Telegram and Discord</small></div><div className="stat-card"><div className="stat-top"><span>Conversations</span><span className="stat-icon blue"><MessageSquare/></span></div><b>{data.overview?.conversation_count ?? data.conversations.length}</b><small>{data.overview?.open_conversations ?? data.conversations.filter(c=>c.status==="Open").length} currently open</small></div><div className="stat-card"><div className="stat-top"><span>Messages</span><span className="stat-icon orange"><MessageCircle/></span></div><b>{data.overview?.message_count ?? 0}</b><small>Saved in your PostgreSQL workspace</small></div></div>
- {showCreate&&<form className="inline-create" onSubmit={create}><input value={newName} onChange={e=>setNewName(e.target.value)} placeholder="Give your chatbot a name" autoFocus/><button className="primary">Create chatbot</button><button type="button" className="secondary" onClick={()=>setShowCreate(false)}>Cancel</button></form>}
+ {showCreate&&<form className="inline-create bot-create-form" onSubmit={create}><div className="bot-create-fields"><label>Assistant name<input value={newName} onChange={e=>setNewName(e.target.value)} placeholder="Give your chatbot a name" autoFocus/></label><label>Choose category<select value={newImage} onChange={e=>setNewImage(e.target.value)}>{botImageChoices.map(key=><option key={key} value={`/bots/${key}.webp`}>{key.replace(/-/g," ").replace(/\b\w/g,(c: string)=>c.toUpperCase())}</option>)}</select></label><div className="bot-image-choice-preview"><img src={newImage} alt="Selected bot character"/></div></div><div className="bot-create-actions"><button className="primary">Create chatbot</button><button type="button" className="secondary" onClick={()=>setShowCreate(false)}>Cancel</button></div></form>}
  <div className="section-row"><div><h2>Your chatbots</h2><p className="muted">Manage the assistants in your workspace.</p></div><button className="text-button" onClick={()=>nav("/settings")}>Manage settings <ArrowUpRight size={14}/></button></div>
  <div className="bot-grid">{data.bots.map(bot=><div className="bot-tile" key={bot.id}><div className="tile-head">{bot.marketplace_image_url?<img className="overview-bot-image" src={bot.marketplace_image_url} alt={`${bot.name} AI character`}/>:<div className="bot-icon"><Bot/></div>}<span className={`status ${bot.status.toLowerCase()==="active"?"success":"draft"}`}>{bot.status}</span></div><h3>{bot.name}</h3><p>{bot.description||"No description added yet."}</p><div className="tile-foot"><span>{bot.language}</span><button onClick={()=>nav(`/settings?bot=${bot.id}`)}>Open settings <ArrowUpRight size={14}/></button></div></div>)}<button className="add-tile" onClick={()=>setShowCreate(true)}><span><Plus/></span><b>Create another chatbot</b><small>Set up a new AI assistant</small></button></div>
  <div className="section-row"><div><h2>Get started</h2><p className="muted">A few steps to get your assistant ready.</p></div></div><div className="setup-grid"><button onClick={()=>nav("/settings")}><span className="step-icon"><Settings/></span><span><b>1. Configure your bot</b><small>Set its name, instructions and greeting.</small></span><ArrowUpRight/></button><button onClick={()=>nav("/knowledge")}><span className="step-icon"><BookOpen/></span><span><b>2. Add knowledge</b><small>Give your assistant useful information.</small></span><ArrowUpRight/></button><button onClick={()=>nav("/channels/whatsapp")}><span className="step-icon"><MessageCircle/></span><span><b>3. Connect a channel</b><small>Prepare WhatsApp, Telegram or Discord.</small></span><ArrowUpRight/></button></div>
@@ -248,41 +497,7 @@ function Billing({data}:{data:ReturnType<typeof useDemoData>}){
  const plans=[{name:"Free",price:"$0",desc:"Explore the basics",features:["1 chatbot","100 messages / month","Web preview"]},{name:"Starter",price:"$19",desc:"For growing projects",features:["3 chatbots","2,000 messages / month","Knowledge base","Basic analytics"]},{name:"Pro",price:"$49",desc:"For teams scaling support",features:["10 chatbots","10,000 messages / month","Messaging integrations","Advanced analytics"]},{name:"Business",price:"$99",desc:"For established businesses",features:["Unlimited chatbots","Higher message limits","Team workspace","Priority support"]}];
  return <Shell><section className="page"><PageHead eyebrow="BILLING" title="Plans & subscription" description="Choose the plan that fits your chatbot needs." action={<span className="count-pill"><CreditCard size={14}/> Subscription overview</span>}/><div className="billing-current panel"><div className="current-plan-icon"><Wallet/></div><div className="current-plan-copy"><small>CURRENT PLAN</small><h2>{data.plan} <span className="status draft">Preview</span></h2><p>Your selected plan is stored in your workspace. Payment processing is not configured.</p></div><div className="usage-block"><div><span>Monthly message usage</span><b>—</b></div><div className="usage-track"><i/></div><small>Message usage tracking is not enabled</small></div></div><div className="section-row"><div><h2>Choose your plan</h2><p className="muted">Pricing is a starting point for the product preview.</p></div><span className="count-pill">Monthly billing</span></div><div className="plans-grid">{plans.map(p=><article className={`plan-card ${data.plan===p.name?"selected-plan":""}`} key={p.name}>{p.name==="Pro"&&<span className="popular-label">POPULAR</span>}<h3>{p.name}</h3><p>{p.desc}</p><div className="plan-price">{p.price}<small>/ month</small></div><ul>{p.features.map(f=><li key={f}><Check size={14}/>{f}</li>)}</ul><button className={data.plan===p.name?"secondary full":"primary full"} onClick={()=>data.setPlan(p.name)}>{data.plan===p.name?"Current selection":"Select plan"}</button></article>)}</div><div className="billing-footnote"><ShieldCheck size={16}/><p><b>Payments are not enabled yet.</b> Selecting a plan updates the stored subscription record. Checkout, invoices and payment-provider integration are not enabled.</p></div></section></Shell>;
 }
-function Playground({data}:{data:ReturnType<typeof useDemoData>}){
- const [selected,setSelected]=useState(data.bots[0]?.id||"");
- useEffect(()=>{if(!selected&&data.bots[0])setSelected(data.bots[0].id);},[data.bots,selected]);
- return <Shell><section className="page"><PageHead eyebrow="AI PLAYGROUND" title="Test your AI assistants" description="Choose an assistant and have a real conversation with its AI model."/>{data.bots.length===0?<div className="empty-state"><Bot/><h3>No assistants available</h3><p>Create or install a bot before starting a conversation.</p><Link className="primary" to="/marketplace">Explore marketplace</Link></div>:<div className="panel" style={{maxWidth:720}}><div className="playground-bot-picker"><div className="playground-bot-image">{data.bots.find(bot=>bot.id===selected)?.marketplace_image_url?<img src={data.bots.find(bot=>bot.id===selected)?.marketplace_image_url||""} alt={data.bots.find(bot=>bot.id===selected)?.name||"Selected assistant"}/>:<Bot/>}</div><label>Choose an assistant<select value={selected} onChange={e=>setSelected(e.target.value)}>{data.bots.map(bot=><option key={bot.id} value={bot.id}>{bot.name} · {bot.status}</option>)}</select></label></div><p className="muted">Your messages and AI responses are saved in your PostgreSQL conversation history.</p><Link className="primary" to={`/bots/${selected}`}><Sparkles size={16}/> Open AI Playground</Link></div>}</section></Shell>;
-}
-
-function BotTest({data}:{data:ReturnType<typeof useDemoData>}){
- const {id=""}=useParams();const bot=data.bots.find(b=>b.id===id);
- const [messages,setMessages]=useState<ChatMessage[]>([]);const [input,setInput]=useState("");
- const [conversationId,setConversationId]=useState<string>();const [busy,setBusy]=useState(false);const [loadingHistory,setLoadingHistory]=useState(false);const [error,setError]=useState("");
- useEffect(()=>{
-  let active=true;
-  setMessages([]);setConversationId(undefined);setError("");
-  if(!bot?.id)return;
-  setLoadingHistory(true);
-  api.conversations().then(async conversations=>{
-   const previous=conversations.filter(c=>c.bot_id===bot.id&&c.channel==="WEB_CHAT").sort((a,b)=>new Date(b.updated_at).getTime()-new Date(a.updated_at).getTime())[0];
-   if(!previous)return;
-   const detail=await api.conversation(previous.id);
-   if(!active)return;
-   setConversationId(detail.id);
-   setMessages(detail.messages.filter(m=>m.role==="USER"||m.role==="ASSISTANT").map(m=>({role:m.role==="USER"?"user":"assistant",content:m.content})));
-  }).catch(()=>{
-   // A history lookup should not prevent a new preview conversation from starting.
-  }).finally(()=>{if(active)setLoadingHistory(false);});
-  return ()=>{active=false;};
- },[bot?.id]);
- useEffect(()=>{if(!conversationId)return;let live=true;const refresh=async()=>{try{const detail=await api.conversation(conversationId);if(live)setMessages(detail.messages.filter(m=>m.role==="USER"||m.role==="ASSISTANT").map(m=>({role:m.role==="USER"?"user":"assistant",content:m.content})));}catch{}};const timer=window.setInterval(refresh,2500);return()=>{live=false;window.clearInterval(timer);};},[conversationId]);
- async function send(e:FormEvent){e.preventDefault();const q=input.trim();if(!q||busy||!bot)return;setInput("");setError("");setMessages(m=>[...m,{role:"user",content:q}]);setBusy(true);
-  try{const result=await api.testBot(bot.id,q,conversationId);setConversationId(result.conversation_id);setMessages(m=>[...m,{role:"assistant",content:result.assistant_message.content}]);await data.refreshConversations();const detail=await api.conversation(result.conversation_id);data.setConversationDetails((all:any)=>({...all,[result.conversation_id]:detail}));}
-  catch(err){setError(err instanceof Error?err.message:"Unable to get an AI response");}
-  finally{setBusy(false);}
- }
- return <Shell><section className="page"><Link className="back" to="/"><ArrowLeft size={15}/> Back to overview</Link><PageHead eyebrow="CHATBOT PLAYGROUND" title={bot?.name||"Chatbot not found"} description="Test your saved assistant using its instructions and knowledge base."/><div className="test-chat panel"><div className="chat-head"><div className="playground-bot-image chat-bot-image">{bot?.marketplace_image_url?<img src={bot.marketplace_image_url} alt={bot.name}/>:<Bot/>}</div><div><b>{bot?.name||"Assistant"}</b><small>Live AI preview · Messages saved to PostgreSQL</small></div></div><div className="messages">{!messages.length&&<div className="welcome"><Sparkles/><b>{bot?.welcome||"Hello! How can I help you today?"}</b><p className="muted">{loadingHistory?"Loading your previous test conversation…":"Send a message to start a real AI-powered test conversation."}</p></div>}{messages.map((m,i)=><div key={i} className={`bubble ${m.role}`}>{m.content}</div>)}{busy&&<div className="bubble assistant">Thinking…</div>}</div>{error&&<div className="callout"><ShieldCheck size={17}/><div><b>Unable to get a response</b><p>{error}</p></div></div>}<form className="composer" onSubmit={send}><input value={input} onChange={e=>setInput(e.target.value)} placeholder="Ask your chatbot something..." disabled={busy||loadingHistory||!bot}/><button className="primary" disabled={!input.trim()||busy||loadingHistory||!bot}><Send size={16}/></button></form></div></section></Shell>;
-}
+function BotTest({data}:{data:ReturnType<typeof useDemoData>}){const {id=""}=useParams();const bot=data.bots.find(b=>b.id===id);const [messages,setMessages]=useState<ChatMessage[]>([]);const [input,setInput]=useState("");function send(e:FormEvent){e.preventDefault();if(!input.trim())return;const q=input.trim();setMessages(m=>[...m,{role:"user",content:q},{role:"assistant",content:"This is a frontend preview. Your AI response engine will work after connecting the backend."}]);setInput("");}return <Shell><section className="page"><Link className="back" to="/"><ArrowLeft size={15}/> Back to overview</Link><PageHead eyebrow="CHATBOT PREVIEW" title={bot?.name||"Chatbot not found"} description="Try a sample conversation with your assistant."/><div className="test-chat panel"><div className="chat-head"><div className="bot-icon"><Bot/></div><div><b>{bot?.name||"Assistant"}</b><small>Private preview · Demo mode</small></div></div><div className="messages">{!messages.length&&<div className="welcome"><Sparkles/><b>{bot?.welcome||"Hello! How can I help you today?"}</b><p className="muted">Send a message to preview the chat interface.</p></div>}{messages.map((m,i)=><div key={i} className={`bubble ${m.role}`}>{m.content}</div>)}</div><form className="composer" onSubmit={send}><input value={input} onChange={e=>setInput(e.target.value)} placeholder="Write a message..."/><button className="primary" disabled={!input.trim()}><Send size={16}/></button></form></div></section></Shell>;}
 
 
 function HelpCenter() {
@@ -454,6 +669,20 @@ function Marketplace({data}:{data:ReturnType<typeof useDemoData>}) {
 
   useEffect(()=>{
     let active=true;
+    const params=new URLSearchParams(window.location.search);
+    const paymentResult=params.get("payment");
+    if(paymentResult){
+      const reference=params.get("reference");
+      if(paymentResult==="completed"){
+        setError("Payment confirmed. Your purchased bot is being added to your workspace.");
+        data.refreshBots().catch(()=>{});
+      }else if(paymentResult==="pending"){
+        setError("Your payment is still pending. Refresh the marketplace in a moment to check the result.");
+      }else{
+        setError(`Payment status: ${paymentResult.toUpperCase()}${reference?` (reference ${reference})`:""}. No bot was unlocked.`);
+      }
+      window.history.replaceState({},"",window.location.pathname);
+    }
     api.marketplace().then(rows=>{if(active)setTemplates(rows);})
       .catch(err=>{if(active)setError(err instanceof Error?err.message:"Unable to load marketplace bots");})
       .finally(()=>{if(active)setLoading(false);});
@@ -471,9 +700,13 @@ function Marketplace({data}:{data:ReturnType<typeof useDemoData>}) {
   async function installBot(template:MarketplaceBotRecord){
     const existing=data.bots.find(bot=>bot.marketplace_template_id===template.id);
     if(existing){navigate(`/settings?bot=${existing.id}`);return;}
-    if(template.price_amount>0){setError(`${template.name} costs ${template.price_label}${template.usage_price_per_1k>0?` plus $${template.usage_price_per_1k.toFixed(3)} per 1,000 tokens`:""}. Individual bot checkout is not connected yet.`);return;}
     setBusyId(template.id);setError("");
     try{
+      if(template.price_amount>0){
+        const checkout=await api.marketplaceCheckout(template.id);
+        window.location.assign(checkout.redirect_url);
+        return;
+      }
       const created=await api.installMarketplaceBot(template.id);
       data.addPersistedBot(created);
       data.refreshBots().catch(()=>{});
@@ -501,7 +734,7 @@ function Marketplace({data}:{data:ReturnType<typeof useDemoData>}) {
         <span className={`marketplace-price ${template.pricing_tier}`}>{template.price_amount>0?<ShieldCheck size={12}/>:<CheckCircle2 size={12}/>} {template.price_label}{template.usage_price_per_1k>0?` + $${template.usage_price_per_1k.toFixed(3)}/1K tokens`:""}</span>
         <span className="marketplace-compute">{template.compute_class} compute</span>
         <button className={installed?"secondary":"primary"} disabled={busyId===template.id} onClick={()=>installBot(template)}>
-          {busyId===template.id?"Installing…":installed?<><CheckCircle2 size={14}/> Configure</>:template.price_amount>0?"Purchase soon":<><Plus size={14}/> Install bot</>}
+          {busyId===template.id?(template.price_amount>0?"Starting checkout…":"Installing…"):installed?<><CheckCircle2 size={14}/> Configure</>:template.price_amount>0?"Purchase bot":<><Plus size={14}/> Install bot</>}
         </button>
       </div>
     </article>;
@@ -523,6 +756,61 @@ function Marketplace({data}:{data:ReturnType<typeof useDemoData>}) {
     <div className="marketplace-categories">{categories.map(item=><button key={item} onClick={()=>setCategory(item)} className={category===item?"category-active":""}>{item}</button>)}</div>
     {loading?<div className="empty-state"><Bot/><h3>Loading marketplace…</h3><p>Fetching the catalogue from your database.</p></div>:filtered.length?<div className="marketplace-grid">{filtered.map(renderCard)}</div>:<div className="empty-state"><Search size={30}/><h3>No bots found</h3><p>Try another search or choose a different category.</p><button className="secondary" onClick={()=>{setQuery("");setCategory("All bots");}}>Clear filters</button></div>}
   </section></Shell>;
+}
+
+
+function Playground({data}:{data:ReturnType<typeof useDemoData>}){
+  const navigate=useNavigate();
+  const [query,setQuery]=useState("");
+  const filtered=data.bots.filter(bot=>
+    (bot.name+" "+bot.description).toLowerCase().includes(query.toLowerCase())
+  );
+
+  return <Shell>
+    <section className="page">
+      <PageHead
+        eyebrow="AI PLAYGROUND"
+        title="Choose an assistant to test"
+        description="Select one of your workspace assistants to open its private preview."
+      />
+      <div className="marketplace-toolbar">
+        <div className="search-box marketplace-search">
+          <Search size={17}/>
+          <input
+            value={query}
+            onChange={e=>setQuery(e.target.value)}
+            placeholder="Search your assistants..."
+          />
+        </div>
+        <span className="marketplace-result-count">{filtered.length} assistants</span>
+      </div>
+      {filtered.length ? <div className="marketplace-grid">
+        {filtered.map(bot=><article className="marketplace-card" key={bot.id}>
+          <div className="marketplace-card-top">
+            {bot.marketplace_image_url
+              ? <img className="marketplace-bot-image" src={bot.marketplace_image_url} alt={`${bot.name} AI character`}/>
+              : <div className="marketplace-bot-image"><Bot size={42}/></div>}
+            <span className="marketplace-category">{bot.status}</span>
+          </div>
+          <div className="marketplace-card-content">
+            <h3>{bot.name}</h3>
+            <p>{bot.description||"Your AI assistant is ready for configuration."}</p>
+          </div>
+          <div className="marketplace-card-bottom">
+            <span className="marketplace-compute">{bot.language}</span>
+            <button className="primary" onClick={()=>navigate(`/bots/${bot.id}`)}>
+              Open preview <ArrowUpRight size={14}/>
+            </button>
+          </div>
+        </article>)}
+      </div> : <div className="empty-state">
+        <Bot size={30}/>
+        <h3>{data.bots.length?"No assistants found":"No assistants yet"}</h3>
+        <p>{data.bots.length?"Try another search.":"Create an assistant first, then return here to preview it."}</p>
+        {!data.bots.length&&<button className="primary" onClick={()=>navigate("/")}>Create chatbot</button>}
+      </div>}
+    </section>
+  </Shell>;
 }
 
 

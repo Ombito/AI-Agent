@@ -77,3 +77,22 @@ Open the Vite URL (normally `http://localhost:5173`), create an account, and sig
 - The `.env` file is excluded from the delivered source package.
 - JWTs are stored in browser localStorage in this starter implementation. For a production deployment, consider secure HttpOnly cookies, refresh-token rotation, rate limiting, email verification and password-reset flows.
 - Deploy the frontend and API over HTTPS and restrict CORS to the exact production frontend origin.
+
+
+## Pesapal API 3.0 (sandbox first)
+
+AgentFlow supports one-time Pesapal checkout for paid marketplace bots. Checkout is created by FastAPI, the customer pays on Pesapal's hosted page, and the backend verifies the transaction status before installing the bot. The browser callback alone never unlocks a purchase.
+
+Add these environment variables to the Render backend service:
+
+```env
+PESAPAL_CONSUMER_KEY=your_sandbox_consumer_key
+PESAPAL_CONSUMER_SECRET=your_sandbox_consumer_secret
+PESAPAL_BASE_URL=https://cybqa.pesapal.com/pesapalv3
+PUBLIC_BASE_URL=https://ai-agent-1-2bc0.onrender.com
+CLIENT_ORIGIN=https://ai-agent-three-sandy.vercel.app
+```
+
+Use sandbox credentials only with the sandbox base URL. The first checkout automatically registers the IPN endpoint and stores its returned ID in PostgreSQL. Do not manually create another IPN unless you change the public callback URL. After sandbox tests pass and a live merchant account is approved, replace the credentials and set `PESAPAL_BASE_URL=https://pay.pesapal.com/v3`. Never put Pesapal secrets in Vite variables or frontend code.
+
+The current payment flow covers individual paid marketplace bots. Subscription renewals/recurring charges are a separate follow-up integration.
