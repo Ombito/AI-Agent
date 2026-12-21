@@ -39,6 +39,7 @@ class BotInput(BaseModel):
     language: str = Field(default="English", max_length=40)
     status: str = Field(default="Draft", pattern="^(Draft|Active|Paused)$")
     welcome: str = Field(default="Hello! How can I help you today?", max_length=1000)
+    marketplace_image_url: str | None = Field(default=None, max_length=300)
 
 
 class BotPatch(BaseModel):
@@ -48,6 +49,7 @@ class BotPatch(BaseModel):
     language: str | None = Field(default=None, max_length=40)
     status: str | None = Field(default=None, pattern="^(Draft|Active|Paused)$")
     welcome: str | None = Field(default=None, max_length=1000)
+    marketplace_image_url: str | None = Field(default=None, max_length=300)
 
 
 class BotOut(ORMModel):

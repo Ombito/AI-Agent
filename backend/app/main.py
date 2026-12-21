@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database import Base, engine
-from app.routers import auth, bots, knowledge, conversations, channels, billing, analytics, webhooks
+from app.routers import auth, bots, knowledge, conversations, channels, billing, analytics, webhooks, payments
 from sqlalchemy import text
 from app.marketplace_catalog import seed_marketplace
 
@@ -29,6 +29,8 @@ async def lifespan(app: FastAPI):
         connection.execute(text("ALTER TABLE channel_connections ADD COLUMN IF NOT EXISTS bot_id VARCHAR(36) REFERENCES bots(id) ON DELETE SET NULL"))
         connection.execute(text("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS external_chat_id VARCHAR(200)"))
         connection.execute(text("ALTER TABLE messages ADD COLUMN IF NOT EXISTS external_message_id VARCHAR(200)"))
+        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_payments_user_id ON payments (user_id)"))
+        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_payments_status ON payments (status)"))
         connection.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_messages_external_message_id ON messages (external_message_id) WHERE external_message_id IS NOT NULL"))
     from app.database import SessionLocal
     db = SessionLocal()
@@ -68,3 +70,4 @@ app.include_router(channels.router)
 app.include_router(billing.router)
 app.include_router(analytics.router)
 app.include_router(webhooks.router)
+app.include_router(payments.router)
